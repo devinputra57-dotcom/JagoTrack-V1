@@ -4652,7 +4652,9 @@ Permintaan Pengguna: ${userQuery}`;
             if (parsed.manualMarketPrices && typeof parsed.manualMarketPrices === 'object' && !Array.isArray(parsed.manualMarketPrices)) {
               manualMarketPrices = Object.fromEntries(Object.entries(parsed.manualMarketPrices).map(([k, v]) => [safeTicker(k), toNum(v)]));
             }
-            if (userAccounts.length === 0) userAccounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+            if (userAccounts.length === 0 && !getGasUrl()) {
+  userAccounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+            }
             sanitizeStoredData(); // ID, tanggal & angka dibersihkan sebelum dipakai
             populateAccountDropdowns();
             saveAllUserData();
