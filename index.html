@@ -2,7 +2,7 @@
 <html lang="id" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>JagoTrack — Smart Personal Finance & Wealth Tracker</title>
   <meta name="description" content="JagoTrack: pencatat keuangan pribadi, anggaran, tabungan, dan portofolio investasi." />
   <link rel="icon" type="image/png" href="./icon-192.png" />
@@ -42,36 +42,45 @@
   <!-- Chart.js (Non-blocking defer agar tidak menahan eksekusi tombol halaman) -->
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
-  <style>
-    body {
-      font-family: 'Inter', system-ui, sans-serif;
-      -webkit-tap-highlight-color: transparent;
+ <style>
+  html, body {
+    touch-action: pan-x pan-y;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  header, nav.sticky, .sticky.top-0 {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    input, select, textarea {
+      font-size: 16px !important;
     }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.3);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(148, 163, 184, 0.5);
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in {
-      animation: fadeIn 0.25s ease-out forwards;
-    }
-  </style>
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.3);
+    border-radius: 9999px;
+  }
+</style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen antialiased selection:bg-violet-500 selection:text-white">
 
@@ -4652,7 +4661,7 @@ Permintaan Pengguna: ${userQuery}`;
             if (parsed.manualMarketPrices && typeof parsed.manualMarketPrices === 'object' && !Array.isArray(parsed.manualMarketPrices)) {
               manualMarketPrices = Object.fromEntries(Object.entries(parsed.manualMarketPrices).map(([k, v]) => [safeTicker(k), toNum(v)]));
             }
-           if (userAccounts.length === 0 && !getGasUrl() && (!currentUser || currentUser.isDemo)) {
+          if (userAccounts.length === 0 && !getGasUrl() && (!currentUser || currentUser.isDemo)) {
   userAccounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
             }
             sanitizeStoredData(); // ID, tanggal & angka dibersihkan sebelum dipakai
