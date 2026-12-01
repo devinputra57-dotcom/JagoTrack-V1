@@ -1,10 +1,15 @@
 /**
- * JagoTrack v2 — Google Apps Script Backend (Kode.gs)
- * Fitur: Server Login Lintas HP, Verifikasi OTP Email 6 Digit, Built-in OpenRouter AI Proxy, & 2-Way Sync
+ * JagoTrack v3 — Google Apps Script Backend (Kode.gs)
+ * Fitur: Server Login Lintas HP, Verifikasi OTP Email 6 Digit, OpenRouter AI Proxy, & 2-Way Sync
  * Deployment: Web App | Execute as: Me | Who has access: Anyone
+ *
+ * PENTING (API Key AI):
+ * Simpan kunci di Project Settings (ikon roda gigi) -> Script Properties -> tambah properti
+ *   OPENROUTER_API_KEY = sk-or-v1-...
+ * Jangan menulis kunci langsung di file ini bila kode ini akan dibagikan/diunggah ke GitHub.
  */
 
-// Opsional: Tempelkan API Key OpenRouter (sk-or-v1-...) Anda di bawah ini agar JagoAI otomatis aktif di semua HP tanpa perlu Settings:
+// Cadangan (TIDAK disarankan). Biarkan kosong dan pakai Script Properties.
 const OPENROUTER_API_KEY = '';
 
 // Model OpenRouter (ID dicek di openrouter.ai/models). Ganti di sini bila ID berubah.
@@ -12,6 +17,44 @@ const OPENROUTER_API_KEY = '';
 const OPENROUTER_TEXT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 // Foto struk belanja (gambar) -> inclusionAI Ling 3.2 Flash. Juga cadangan bila Nemotron gagal.
 const OPENROUTER_VISION_MODEL = 'inclusionai/ling-3.2-flash:free';
+
+// Batas pemakaian (melindungi kuota API & email Anda)
+const AI_LIMIT_PER_HOUR = 30;          // permintaan AI per pengguna per jam
+const OTP_LIMIT_PER_HOUR = 30;         // total email OTP per jam (kuota MailApp harian terbatas)
+const MAX_PROMPT_CHARS = 20000;
+const MAX_IMAGE_B64_CHARS = 4000000;   // ~3 MB gambar
+
+const SCHEMAS = {
+  Users: ['userId', 'nama', 'email', 'passwordHash', 'sessionToken', 'createdAt', 'apiKey'],
+  OTP: ['email', 'code', 'expiresAt'],
+  Accounts: ['accountId', 'userId', 'name', 'type', 'initialBalance', 'color', 'updatedAt'],
+  Transactions: ['txId', 'userId', 'tanggal', 'tipe', 'kategori', 'nominal', 'catatan', 'accountId', 'toAccountId', 'savingMode', 'assetTicker', 'assetUnits', 'isOpeningAsset', 'updatedAt'],
+  Wishlists: ['wishId', 'userId', 'nama', 'icon', 'target', 'saved', 'priority', 'updatedAt'],
+  Budgets: ['budgetKey', 'userId', 'kategori', 'limit', 'updatedAt'],
+  Recurring: ['recId', 'userId', 'nama', 'tipe', 'accountId', 'kategori', 'nominal', 'dayOfMonth', 'lastRunMonth', 'updatedAt'],
+  Deleted: ['userId', 'type', 'id', 'deletedAt']
+};
+
+// Kolom yang harus berformat TEKS agar Google Sheets tidak mengubahnya jadi tanggal/angka
+// (mis. "2026-12-01" -> tanggal, "2026-12" -> 1 Des 2026, yang menggeser hari/bulan).
+const TEXT_COLUMNS = {
+  Users: ['passwordHash'],
+  Transactions: ['tanggal'],
+  Recurring: ['lastRunMonth']
+};
+
+const VALID_DELETE_TYPES = { account: 1, transaction: 1, wishlist: 1, budget: 1, recurring: 1 };
+
+// Jalankan SEKALI dari editor Apps Script (pilih fungsi ini lalu klik Run) untuk menyetujui izin
+// email (OTP), spreadsheet, penyimpanan sementara, dan koneksi ke layanan AI.
+function authorizeOnce() {
+  MailApp.getRemainingDailyQuota();
+  SpreadsheetApp.getActiveSpreadsheet().getName();
+  CacheService.getScriptCache().get('authorize_check');
+  PropertiesService.getScriptProperties().getKeys();
+  UrlFetchApp.fetch('https://openrouter.ai/api/v1/models', { muteHttpExceptions: true });
+  Logger.log('Izin sudah disetujui. Sekarang deploy versi baru Web App.');
+}
 
 function doPost(e) {
   var payload;
@@ -37,7 +80,7 @@ function doPost(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     ensureSheets_(ss);
 
-    if (action === 'ping') return jsonOut_({ status: 'ok', message: 'JagoTrack GAS v2 Live' });
+    if (action === 'ping') return jsonOut_({ status: 'ok', message: 'JagoTrack GAS v3 Live' });
     if (action === 'askAI') return handleAskAi_(ss, payload);
     if (action === 'sendOtp') return handleSendOtp_(ss, payload);
     if (action === 'register') return handleRegister_(ss, payload);
@@ -46,7 +89,6 @@ function doPost(e) {
     if (action === 'syncUserKey') return handleSyncUserKey_(ss, payload);
     if (action === 'updateProfile') return handleUpdateProfile_(ss, payload);
     if (action === 'changePassword') return handleChangePassword_(ss, payload);
-    if (action === 'upgradePasswordHash') return handleUpgradeHash_(ss, payload);
     if (action === 'syncTwoWay') return handleSyncTwoWay_(ss, payload);
     if (action === 'getMarketPrices') return handleMarketPrices_(ss, payload);
 
@@ -58,32 +100,57 @@ function doPost(e) {
   }
 }
 
+function getOpenRouterKey_() {
+  var fromProps = '';
+  try {
+    fromProps = PropertiesService.getScriptProperties().getProperty('OPENROUTER_API_KEY') || '';
+  } catch (e) {}
+  return String(fromProps || OPENROUTER_API_KEY || '').trim();
+}
+
 function handleAskAi_(ss, p) {
-  if (!verifyToken_(ss, String(p.userId || ''), p.sessionToken)) {
+  var userId = String(p.userId || '');
+  if (!verifyToken_(ss, userId, p.sessionToken)) {
     return jsonOut_({ status: 'error', message: 'Sesi tidak valid. Silakan masuk ulang.' });
   }
-  var apiKey = String(OPENROUTER_API_KEY || '').trim();
+  var apiKey = getOpenRouterKey_();
   if (!apiKey) {
-    return jsonOut_({ status: 'error', message: 'OPENROUTER_API_KEY belum diisi di Kode.gs.' });
+    return jsonOut_({ status: 'error', message: 'OPENROUTER_API_KEY belum diisi (Script Properties) di server.' });
   }
 
+  var promptText = String(p.prompt || '');
+  if (promptText.length > MAX_PROMPT_CHARS) {
+    return jsonOut_({ status: 'error', message: 'Permintaan AI terlalu panjang.' });
+  }
   var hasImage = !!(p.imagePart && p.imagePart.data);
+  if (hasImage && String(p.imagePart.data).length > MAX_IMAGE_B64_CHARS) {
+    return jsonOut_({ status: 'error', message: 'Ukuran gambar terlalu besar.' });
+  }
+
+  // Batas pemakaian per pengguna agar kuota OpenRouter tidak terkuras
+  var aiKey = 'ai_' + userId;
+  if (tooManyAttempts_(aiKey, AI_LIMIT_PER_HOUR)) {
+    return jsonOut_({ status: 'error', message: 'Batas pemakaian AI per jam tercapai. Coba lagi nanti.' });
+  }
+  addAttempt_(aiKey, 3600);
+
   // Foto struk -> Ling (vision). Teks -> Nemotron; bila gagal (limit gratis/error), Ling mengambil alih.
   var models = hasImage
     ? [OPENROUTER_VISION_MODEL]
     : [OPENROUTER_TEXT_MODEL, OPENROUTER_VISION_MODEL];
 
+  var mime = String((p.imagePart && p.imagePart.mimeType) || 'image/jpeg');
+  if (!/^image\/(jpeg|png|webp|gif)$/.test(mime)) mime = 'image/jpeg';
+
   var content = hasImage
     ? [
-        { type: 'text', text: p.prompt || '' },
+        { type: 'text', text: promptText },
         {
           type: 'image_url',
-          image_url: {
-            url: 'data:' + (p.imagePart.mimeType || 'image/jpeg') + ';base64,' + p.imagePart.data
-          }
+          image_url: { url: 'data:' + mime + ';base64,' + String(p.imagePart.data) }
         }
       ]
-    : (p.prompt || '');
+    : promptText;
 
   var lastErr = 'Layanan AI tidak merespons.';
   for (var m = 0; m < models.length; m++) {
@@ -120,24 +187,24 @@ function handleAskAi_(ss, p) {
   return jsonOut_({ status: 'error', message: lastErr });
 }
 
+// Membuat sheet yang belum ada dan menyetel format TEKS pada kolom sensitif.
+// Hasil pengecekan di-cache 6 jam agar tidak membebani setiap permintaan.
 function ensureSheets_(ss) {
-  var schemas = {
-    Users: ['userId', 'nama', 'email', 'passwordHash', 'sessionToken', 'createdAt', 'apiKey'],
-    OTP: ['email', 'code', 'expiresAt'],
-    Accounts: ['accountId', 'userId', 'name', 'type', 'initialBalance', 'color', 'updatedAt'],
-    Transactions: ['txId', 'userId', 'tanggal', 'tipe', 'kategori', 'nominal', 'catatan', 'accountId', 'toAccountId', 'savingMode', 'assetTicker', 'assetUnits', 'isOpeningAsset', 'updatedAt'],
-    Wishlists: ['wishId', 'userId', 'nama', 'icon', 'target', 'saved', 'priority', 'updatedAt'],
-    Budgets: ['budgetKey', 'userId', 'kategori', 'limit', 'updatedAt'],
-    Recurring: ['recId', 'userId', 'nama', 'tipe', 'accountId', 'kategori', 'nominal', 'dayOfMonth', 'lastRunMonth', 'updatedAt']
-  };
-  Object.keys(schemas).forEach(function(name) {
+  var cache = CacheService.getScriptCache();
+  if (cache.get('sheets_ok_v3')) return;
+  Object.keys(SCHEMAS).forEach(function(name) {
     var sh = ss.getSheetByName(name);
     if (!sh) {
       sh = ss.insertSheet(name);
-      sh.appendRow(schemas[name]);
+      sh.appendRow(SCHEMAS[name]);
       sh.setFrozenRows(1);
     }
+    (TEXT_COLUMNS[name] || []).forEach(function(colName) {
+      var idx = SCHEMAS[name].indexOf(colName);
+      if (idx >= 0) sh.getRange(1, idx + 1, sh.getMaxRows(), 1).setNumberFormat('@');
+    });
   });
+  cache.put('sheets_ok_v3', '1', 21600);
 }
 
 function handleSendOtp_(ss, p) {
@@ -148,6 +215,10 @@ function handleSendOtp_(ss, p) {
 
   if (MailApp.getRemainingDailyQuota() < 1) {
     return jsonOut_({ status: 'error', message: 'Kuota pengiriman email harian Google Apps Script telah habis.' });
+  }
+  // Batas global per jam (mencegah orang menghabiskan kuota email Anda)
+  if (tooManyAttempts_('otp_all_h', OTP_LIMIT_PER_HOUR)) {
+    return jsonOut_({ status: 'error', message: 'Terlalu banyak permintaan OTP. Coba lagi sekitar 1 jam lagi.' });
   }
 
   var usersSh = ss.getSheetByName('Users');
@@ -171,6 +242,8 @@ function handleSendOtp_(ss, p) {
     return jsonOut_({ status: 'error', message: 'Tunggu 60 detik sebelum meminta OTP baru.' });
   }
   CacheService.getScriptCache().put(cdKey, '1', 60);
+  addAttempt_('otp_all_h', 3600);
+
   // OTP dari UUID acak (lebih sulit ditebak daripada Math.random)
   var code = String(parseInt(Utilities.getUuid().replace(/-/g, '').substring(0, 8), 16) % 900000 + 100000);
   var expiresAt = Date.now() + 5 * 60 * 1000;
@@ -192,7 +265,7 @@ function handleSendOtp_(ss, p) {
   MailApp.sendEmail({
     to: email,
     subject: 'Kode Verifikasi OTP JagoTrack: ' + code,
-    body: 'Kode OTP JagoTrack Anda adalah: ' + code + ' (Berlaku 5 menit).',
+    body: 'Kode OTP JagoTrack Anda adalah: ' + code + ' (Berlaku 5 menit). Jangan bagikan kode ini kepada siapa pun.',
     name: 'JagoTrack Security'
   });
 
@@ -235,13 +308,42 @@ function consumeOtp_(ss, email, code) {
   return true;
 }
 
+// ---------- Kata sandi: klien mengirim SHA-256, server menyimpan ulang dengan salt acak ----------
+function sha256Hex_(text) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8)
+    .map(function(b) { return ('0' + (b & 0xff).toString(16)).slice(-2); })
+    .join('');
+}
+
+function makeStoredHash_(clientHash) {
+  var salt = Utilities.getUuid().replace(/-/g, '');
+  return 'v2$' + salt + '$' + sha256Hex_(salt + ':' + clientHash);
+}
+
+function passwordMatches_(stored, clientHash) {
+  stored = String(stored || '').trim();
+  clientHash = String(clientHash || '').trim();
+  if (!clientHash) return false;
+  if (stored.indexOf('v2$') === 0) {
+    var parts = stored.split('$');
+    return parts.length === 3 && parts[2] === sha256Hex_(parts[1] + ':' + clientHash);
+  }
+  return stored === clientHash; // format lama (akan di-upgrade saat login berhasil)
+}
+
+function isValidClientHash_(h) {
+  return /^[a-f0-9]{64}$/.test(String(h || ''));
+}
+
 function handleRegister_(ss, p) {
   p = p || {};
   var u = p.user || p;
   var sh = ss.getSheetByName('Users');
   var rows = sh.getDataRange().getValues();
   var email = String(u.email || '').toLowerCase().trim();
-  if (!email) return jsonOut_({ status: 'error', message: 'Email wajib diisi.' });
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return jsonOut_({ status: 'error', message: 'Email wajib diisi dengan format yang valid.' });
+  }
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][2]).toLowerCase().trim() === email) {
       return jsonOut_({ status: 'error', message: 'Email sudah terdaftar.' });
@@ -253,15 +355,28 @@ function handleRegister_(ss, p) {
     addAttempt_(regKey, 600);
     return jsonOut_({ status: 'error', message: 'Kode OTP salah atau sudah kedaluwarsa.' });
   }
-  var userId = String(u.userId || ('USR-' + Date.now()));
+  var clientHash = String(u.passwordHash || '').trim();
+  if (!isValidClientHash_(clientHash)) {
+    return jsonOut_({ status: 'error', message: 'Kata sandi tidak valid. Gunakan browser terbaru lewat HTTPS.' });
+  }
+
+  // userId SELALU dibuat server (jangan percaya kiriman klien: bisa dipakai membajak data akun lain)
+  var userId = '';
+  for (var attempt = 0; attempt < 5 && !userId; attempt++) {
+    var candidate = 'USR-' + Utilities.getUuid().replace(/-/g, '').substring(0, 20).toUpperCase();
+    var taken = false;
+    for (var j = 1; j < rows.length; j++) {
+      if (String(rows[j][0]) === candidate) { taken = true; break; }
+    }
+    if (!taken) userId = candidate;
+  }
+  if (!userId) return jsonOut_({ status: 'error', message: 'Gagal membuat akun, coba lagi.' });
+
   var token = Utilities.getUuid();
-  var nama = String(u.nama || '').trim() || email.split('@')[0];
-  var passwordHash = String(u.passwordHash || '');
-  if (!passwordHash) return jsonOut_({ status: 'error', message: 'Kata sandi wajib diisi.' });
-  var apiKey = String(u.apiKey || '');
-  sh.appendRow([userId, nama, email, passwordHash, token, new Date().toISOString(), apiKey]);
+  var nama = String(u.nama || '').trim().substring(0, 80) || email.split('@')[0];
+  sh.appendRow([userId, safeCell_(nama), email, makeStoredHash_(clientHash), token, new Date().toISOString(), '']);
   deleteOtpRow_(ss, email);
-  return jsonOut_({ status: 'ok', user: { userId: userId, nama: nama, email: email, sessionToken: token, apiKey: apiKey } });
+  return jsonOut_({ status: 'ok', user: { userId: userId, nama: nama, email: email, sessionToken: token, apiKey: '' } });
 }
 
 function handleLogin_(ss, p) {
@@ -276,17 +391,16 @@ function handleLogin_(ss, p) {
     return jsonOut_({ status: 'error', message: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' });
   }
   for (var i = 1; i < rows.length; i++) {
-    if (String(rows[i][2]).toLowerCase().trim() === email && String(rows[i][3]).trim() === passHash) {
+    if (String(rows[i][2]).toLowerCase().trim() === email && passwordMatches_(rows[i][3], passHash)) {
+      // Upgrade otomatis dari hash lama (tanpa salt server) ke format baru
+      if (String(rows[i][3]).indexOf('v2$') !== 0 && isValidClientHash_(passHash)) {
+        sh.getRange(i + 1, 4).setValue(makeStoredHash_(passHash));
+      }
+      CacheService.getScriptCache().remove(loginKey);
       var token = issueToken_(sh, i + 1, rows[i][4]);
       return jsonOut_({
         status: 'ok',
-        user: {
-          userId: rows[i][0],
-          nama: rows[i][1],
-          email: rows[i][2],
-          sessionToken: token,
-          apiKey: rows[i][6] || ''
-        }
+        user: { userId: rows[i][0], nama: rows[i][1], email: rows[i][2], sessionToken: token, apiKey: '' }
       });
     }
   }
@@ -306,25 +420,21 @@ function handleLoginWithOtp_(ss, p) {
       var token = issueToken_(sh, i + 1, rows[i][4]);
       return jsonOut_({
         status: 'ok',
-        user: {
-          userId: rows[i][0],
-          nama: rows[i][1],
-          email: rows[i][2],
-          sessionToken: token,
-          apiKey: rows[i][6] || ''
-        }
+        user: { userId: rows[i][0], nama: rows[i][1], email: rows[i][2], sessionToken: token, apiKey: '' }
       });
     }
   }
   return jsonOut_({ status: 'error', message: 'Akun tidak ditemukan.' });
 }
 
+// API Key pribadi TIDAK lagi disimpan di Sheet (rawan terbaca). Kunci hanya disimpan di perangkat.
+// Aksi ini dipertahankan agar klien lama tidak error, sekaligus menghapus kunci lama yang pernah tersimpan.
 function handleSyncUserKey_(ss, p) {
   var sh = ss.getSheetByName('Users');
   var rows = sh.getDataRange().getValues();
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][0]) === String(p.userId) && tokenMatches_(rows[i][4], p.sessionToken)) {
-      sh.getRange(i + 1, 7).setValue(p.apiKey || '');
+      if (rows[i][6]) sh.getRange(i + 1, 7).setValue('');
       return jsonOut_({ status: 'ok' });
     }
   }
@@ -336,7 +446,8 @@ function handleUpdateProfile_(ss, p) {
   var rows = sh.getDataRange().getValues();
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][0]) === String(p.userId) && tokenMatches_(rows[i][4], p.sessionToken)) {
-      sh.getRange(i + 1, 2).setValue(p.nama || rows[i][1]);
+      var nama = String(p.nama || '').trim().substring(0, 80) || rows[i][1];
+      sh.getRange(i + 1, 2).setValue(safeCell_(nama));
       return jsonOut_({ status: 'ok' });
     }
   }
@@ -348,26 +459,36 @@ function handleChangePassword_(ss, p) {
   var rows = sh.getDataRange().getValues();
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][0]) === String(p.userId) && tokenMatches_(rows[i][4], p.sessionToken)) {
-      if (String(rows[i][3]) !== String(p.oldPasswordHash)) {
+      var chgKey = 'chg_' + String(p.userId);
+      if (tooManyAttempts_(chgKey, 5)) {
+        return jsonOut_({ status: 'error', message: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' });
+      }
+      if (!passwordMatches_(rows[i][3], p.oldPasswordHash)) {
+        addAttempt_(chgKey, 900);
         return jsonOut_({ status: 'error', message: 'Kata sandi lama salah.' });
       }
-      sh.getRange(i + 1, 4).setValue(p.newPasswordHash);
+      if (!isValidClientHash_(p.newPasswordHash)) {
+        return jsonOut_({ status: 'error', message: 'Kata sandi baru tidak valid.' });
+      }
+      sh.getRange(i + 1, 4).setValue(makeStoredHash_(String(p.newPasswordHash)));
+      // Keluarkan semua perangkat lain: hanya sesi yang sedang dipakai yang dipertahankan
+      sh.getRange(i + 1, 5).setValue(String(p.sessionToken).trim());
       return jsonOut_({ status: 'ok' });
     }
   }
   return jsonOut_({ status: 'error', message: 'Sesi tidak valid.' });
 }
 
-function handleUpgradeHash_(ss, p) {
-  var sh = ss.getSheetByName('Users');
-  var rows = sh.getDataRange().getValues();
-  for (var i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]) === String(p.userId) && tokenMatches_(rows[i][4], p.sessionToken)) {
-      sh.getRange(i + 1, 4).setValue(p.passwordHash);
-      return jsonOut_({ status: 'ok' });
-    }
-  }
-  return jsonOut_({ status: 'error' });
+// ---------- Sinkronisasi 2 arah ----------
+function loadTombstones_(delSh, userId) {
+  var map = {};
+  var last = delSh.getLastRow();
+  if (last < 2) return map;
+  var vals = delSh.getRange(2, 1, last - 1, 4).getValues();
+  vals.forEach(function(r) {
+    if (String(r[0]) === userId) map[String(r[1]) + ':' + String(r[2])] = Number(r[3]) || 1;
+  });
+  return map;
 }
 
 function handleSyncTwoWay_(ss, p) {
@@ -375,48 +496,102 @@ function handleSyncTwoWay_(ss, p) {
   if (!verifyToken_(ss, userId, p.sessionToken)) {
     return jsonOut_({ status: 'error', message: 'Sesi tidak valid.' });
   }
-  var deletedMap = {};
-  (p.deleted || []).forEach(function(d) { deletedMap[d.type + ':' + d.id] = true; });
+  var tz = ss.getSpreadsheetTimeZone();
 
-  var accs = mergeEntity_(ss.getSheetByName('Accounts'), userId, p.accounts || [], 'accountId', deletedMap, 'account', ['accountId','userId','name','type','initialBalance','color','updatedAt']);
-  var txs = mergeEntity_(ss.getSheetByName('Transactions'), userId, p.transactions || [], 'txId', deletedMap, 'transaction', ['txId','userId','tanggal','tipe','kategori','nominal','catatan','accountId','toAccountId','savingMode','assetTicker','assetUnits','isOpeningAsset','updatedAt']);
-  var wishes = mergeEntity_(ss.getSheetByName('Wishlists'), userId, p.wishlists || [], 'wishId', deletedMap, 'wishlist', ['wishId','userId','nama','icon','target','saved','priority','updatedAt']);
-  var budgets = mergeEntity_(ss.getSheetByName('Budgets'), userId, p.budgets || [], 'budgetKey', deletedMap, 'budget', ['budgetKey','userId','kategori','limit','updatedAt']);
-  var recs = mergeEntity_(ss.getSheetByName('Recurring'), userId, p.recurring || [], 'recId', deletedMap, 'recurring', ['recId','userId','nama','tipe','accountId','kategori','nominal','dayOfMonth','lastRunMonth','updatedAt']);
+  // Catatan penghapusan disimpan permanen di sheet "Deleted" supaya data yang sudah dihapus
+  // di satu HP tidak "hidup kembali" saat HP lain (yang belum sinkron) mengirim data lamanya.
+  var delSh = ss.getSheetByName('Deleted');
+  var deletedMap = loadTombstones_(delSh, userId);
+  var newTombstones = [];
+  (p.deleted || []).forEach(function(d) {
+    if (!d || !VALID_DELETE_TYPES[String(d.type)] || !d.id) return;
+    var k = String(d.type) + ':' + String(d.id);
+    if (!deletedMap[k]) {
+      var nowTs = Date.now();
+      deletedMap[k] = nowTs;
+      newTombstones.push([userId, String(d.type), safeCell_(String(d.id)), nowTs]);
+    }
+  });
+  if (newTombstones.length) {
+    delSh.getRange(delSh.getLastRow() + 1, 1, newTombstones.length, 4).setValues(newTombstones);
+  }
+
+  var accs = mergeEntity_(ss.getSheetByName('Accounts'), userId, p.accounts || [], 'accountId', deletedMap, 'account', SCHEMAS.Accounts, tz);
+  var txs = mergeEntity_(ss.getSheetByName('Transactions'), userId, p.transactions || [], 'txId', deletedMap, 'transaction', SCHEMAS.Transactions, tz);
+  var wishes = mergeEntity_(ss.getSheetByName('Wishlists'), userId, p.wishlists || [], 'wishId', deletedMap, 'wishlist', SCHEMAS.Wishlists, tz);
+  var budgets = mergeEntity_(ss.getSheetByName('Budgets'), userId, p.budgets || [], 'budgetKey', deletedMap, 'budget', SCHEMAS.Budgets, tz);
+  var recs = mergeEntity_(ss.getSheetByName('Recurring'), userId, p.recurring || [], 'recId', deletedMap, 'recurring', SCHEMAS.Recurring, tz);
 
   return jsonOut_({ status: 'ok', data: { accounts: accs, transactions: txs, wishlists: wishes, budgets: budgets, recurring: recs } });
 }
 
-function mergeEntity_(sh, userId, clientItems, idKey, deletedMap, delType, cols) {
-  var values = sh.getDataRange().getValues();
+// Nilai sel dari Sheet -> nilai bersih. Tanggal yang terlanjur diubah Sheets jadi objek Date
+// dikembalikan ke teks (yyyy-MM-dd / yyyy-MM) sesuai zona waktu spreadsheet.
+function normalizeCell_(v, colName, tz) {
+  if (v instanceof Date) {
+    return Utilities.formatDate(v, tz, colName === 'lastRunMonth' ? 'yyyy-MM' : 'yyyy-MM-dd');
+  }
+  return v;
+}
+
+// Apakah item ini sudah dihapus? Khusus anggaran, item yang dibuat ulang SETELAH penghapusan boleh hidup lagi
+// (nama kategori yang sama bisa dipakai lagi). Jenis lain: penghapusan bersifat permanen.
+function isDeleted_(deletedMap, delType, idVal, updatedAt) {
+  var t = deletedMap[delType + ':' + idVal];
+  if (!t) return false;
+  if (delType === 'budget') return !(Number(updatedAt || 0) > Number(t));
+  return true;
+}
+
+function mergeEntity_(sh, userId, clientItems, idKey, deletedMap, delType, cols, tz) {
+  var lastRow = sh.getLastRow();
+  var width = Math.max(cols.length, sh.getLastColumn());
+  var values = lastRow > 0 ? sh.getRange(1, 1, lastRow, width).getValues() : [];
   var otherRows = [];
   var map = {};
   for (var i = 1; i < values.length; i++) {
-    var row = values[i];
+    var row = values[i].slice(0, cols.length);
+    while (row.length < cols.length) row.push('');
+    if (row[0] === '' && row[1] === '') continue; // baris kosong
     if (String(row[1]) !== userId) {
       otherRows.push(row);
     } else {
       var obj = {};
-      cols.forEach(function(c, idx) { obj[c] = row[idx]; });
+      cols.forEach(function(c, idx) { obj[c] = normalizeCell_(row[idx], c, tz); });
       var idVal = String(obj[idKey]);
-      if (!deletedMap[delType + ':' + idVal]) map[idVal] = obj;
+      if (!isDeleted_(deletedMap, delType, idVal, obj.updatedAt)) map[idVal] = obj;
     }
   }
-  clientItems.forEach(function(item) {
+  (clientItems || []).forEach(function(item) {
+    if (!item || typeof item !== 'object') return;
+    var idVal = String(item[idKey] || '');
+    if (!/^[A-Za-z0-9_.-]{1,120}$/.test(idVal)) return; // ID tidak aman/kosong -> abaikan
     item.userId = userId;
-    var idVal = String(item[idKey]);
-    if (deletedMap[delType + ':' + idVal]) return;
+    if (isDeleted_(deletedMap, delType, idVal, item.updatedAt)) return;
     var existing = map[idVal];
     if (!existing || Number(item.updatedAt || 0) >= Number(existing.updatedAt || 0)) {
       map[idVal] = item;
     }
   });
   var merged = Object.keys(map).map(function(k) { return map[k]; });
-  var outRows = [cols].concat(otherRows).concat(merged.map(function(obj) {
-    return cols.map(function(c) { return safeCell_(obj[c] !== undefined ? obj[c] : ''); });
+  var body = otherRows.concat(merged.map(function(obj) {
+    return cols.map(function(c) { return safeCell_(obj[c] !== undefined && obj[c] !== null ? obj[c] : ''); });
   }));
-  sh.clearContents();
-  sh.getRange(1, 1, outRows.length, cols.length).setValues(outRows);
+  var total = body.length + 1; // + header
+
+  // Format teks SEBELUM menulis agar "2026-12-01" tidak diubah menjadi tanggal oleh Sheets
+  var textCols = TEXT_COLUMNS[sh.getName()] || [];
+  textCols.forEach(function(colName) {
+    var idx = cols.indexOf(colName);
+    if (idx >= 0) sh.getRange(2, idx + 1, Math.max(total - 1, 1), 1).setNumberFormat('@');
+  });
+
+  // Tulis dulu, baru bersihkan sisa baris lama. (Dulu: hapus semua dulu lalu tulis -> bila gagal di tengah,
+  // seluruh data semua pengguna hilang.)
+  sh.getRange(1, 1, total, cols.length).setValues([cols].concat(body));
+  if (lastRow > total) {
+    sh.getRange(total + 1, 1, lastRow - total, sh.getMaxColumns()).clearContent();
+  }
   return merged;
 }
 
@@ -465,7 +640,7 @@ function verifyToken_(ss, userId, token) {
   return false;
 }
 
-// Pembatas percobaan (anti tebak OTP / kata sandi)
+// Pembatas percobaan (anti tebak OTP / kata sandi, anti penyalahgunaan AI)
 function tooManyAttempts_(key, max) {
   var n = Number(CacheService.getScriptCache().get(key) || 0);
   return n >= max;
@@ -476,9 +651,13 @@ function addAttempt_(key, seconds) {
   cache.put(key, String(n), seconds);
 }
 
-// Cegah formula injection: teks diawali = + - @ diperlakukan sebagai teks biasa oleh Sheets
+// Cegah formula injection: teks diawali = + - @ diperlakukan sebagai teks biasa oleh Sheets.
+// Teks yang terlalu panjang dipotong agar satu sel tidak membengkak.
 function safeCell_(v) {
-  if (typeof v === 'string' && /^[=+\-@]/.test(v) && isNaN(Number(v))) return "'" + v;
+  if (typeof v === 'string') {
+    if (v.length > 2000) v = v.substring(0, 2000);
+    if (/^[=+\-@]/.test(v) && isNaN(Number(v))) return "'" + v;
+  }
   return v;
 }
 
