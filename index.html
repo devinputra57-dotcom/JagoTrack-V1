@@ -2,7 +2,7 @@
 <html lang="id" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>JagoTrack — Smart Personal Finance & Wealth Tracker</title>
   <meta name="description" content="JagoTrack: pencatat keuangan pribadi, anggaran, tabungan, dan portofolio investasi." />
   <link rel="icon" type="image/png" href="./icon-192.png" />
@@ -201,7 +201,7 @@
             </div>
             <div class="relative">
               <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="password" id="auth-password" required minlength="4" placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
+              <input type="password" id="auth-password" required placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500" />
             </div>
           </div>
 
@@ -776,6 +776,13 @@
         </div>
 
         <div id="tx-invest-group" class="hidden grid-cols-2 gap-3 p-3 rounded-2xl bg-violet-500/5 border border-violet-500/20">
+          <div class="col-span-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-violet-500 mb-1">Aksi Investasi</label>
+            <select id="tx-invest-mode" onchange="handleTxTypeChange()" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none">
+              <option value="buy">Beli (-Kas)</option>
+              <option value="sell">Jual (+Kas, nominal = hasil jual)</option>
+            </select>
+          </div>
           <div>
             <label class="block text-[11px] font-bold uppercase tracking-wider text-violet-500 mb-1">Kode Ticker Aset</label>
             <input type="text" id="tx-ticker" placeholder="Contoh: BBCA, EMAS, BTC" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold uppercase focus:outline-none" />
@@ -884,17 +891,18 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Jenis</label>
-            <select id="acc-type-input" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
+            <select id="acc-type-input" onchange="updateAccountInitialLabel()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
               <option value="Bank">Bank</option>
               <option value="E-Wallet">E-Wallet</option>
               <option value="Tunai">Tunai</option>
               <option value="Tabungan">Kantong Tabungan</option>
+              <option value="Utang">Utang / Kartu Kredit</option>
             </select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Saldo Awal (Rp)</label>
+            <label id="acc-initial-label" class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Saldo Awal (Rp)</label>
             <input type="text" id="acc-initial-input" oninput="formatCurrencyField(this)" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold tabular-nums" />
           </div>
           <div>
@@ -1110,7 +1118,7 @@
           <p class="text-xs font-bold">Ubah Kata Sandi</p>
           <div class="grid grid-cols-2 gap-2.5">
             <input type="password" id="set-old-pass" required placeholder="Sandi Lama" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
-            <input type="password" id="set-new-pass" required minlength="4" placeholder="Sandi Baru" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
+            <input type="password" id="set-new-pass" required minlength="8" placeholder="Sandi Baru (min. 8 karakter)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs" />
           </div>
           <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold">Perbarui Sandi</button>
         </form>
@@ -1120,10 +1128,10 @@
       <div id="set-pane-integrations" class="hidden space-y-4">
         <form onsubmit="handleSaveIntegrations(event)" class="space-y-3.5">
           <div>
-            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">AI API Key (Opsional jika sudah ditanam di Kode.gs)</label>
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">AI API Key (Opsional jika sudah diset di server)</label>
             <input type="password" id="set-gemini-key" placeholder="sk-or-v1-... atau AIzaSy..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono" />
             <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">
-              Kosongkan jika API Key sudah ditanam di <b>Kode.gs</b> (otomatis jalan di semua HP). Jika diisi di sini, kunci akan dipakai langsung oleh browser ini.
+              Kosongkan jika API Key sudah diset di server (<b>Script Properties</b> Apps Script, otomatis jalan di semua HP). Jika diisi di sini, kunci hanya tersimpan di browser ini dan tidak dikirim ke Google Sheets.
             </p>
           </div>
           <div>
@@ -1192,7 +1200,7 @@
             <button type="button" onclick="copyGasCodeTemplate()" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-[11px] font-bold hover:bg-violet-700">Salin Kode</button>
           </div>
           <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-            Tempelkan ke <b>Ekstensi &rarr; Apps Script &rarr; Kode.gs</b>, jalankan fungsi <code>handleSendOtp_</code> sekali untuk menyetujui izin kirim email, lalu klik <b>Terapkan &rarr; Kelola deployment &rarr; Edit &rarr; Versi baru &rarr; Terapkan</b>.
+            Tempelkan ke <b>Ekstensi &rarr; Apps Script &rarr; Kode.gs</b>, jalankan fungsi <code>authorizeOnce</code> sekali (Run) untuk menyetujui izin, isi <code>OPENROUTER_API_KEY</code> di <b>Project Settings &rarr; Script Properties</b>, lalu klik <b>Terapkan &rarr; Kelola deployment &rarr; Edit &rarr; Versi baru &rarr; Terapkan</b>.
           </p>
         </div>
       </div>
@@ -1215,6 +1223,7 @@
       'Hiburan & Gaya Hidup',
       'Pendidikan & Buku',
       'Keluarga & Hadiah',
+      'Biaya Admin & Bunga',
       'Pengeluaran Lainnya'
     ];
 
@@ -1312,6 +1321,110 @@
         rnd = Math.random().toString(36).slice(2, 12);
       }
       return `${prefix}-${Date.now().toString(36).toUpperCase()}-${rnd.toUpperCase()}`;
+    }
+
+    // -------------------- SANITASI DATA (ID aman, tanggal, angka) --------------------
+    // ID dipakai di atribut onclick="..." dan sebagai kunci sinkronisasi. Data dari impor JSON / server
+    // tidak boleh membawa karakter yang bisa menyuntik skrip, jadi hanya [A-Za-z0-9_.-] yang diizinkan.
+    function safeId(v) {
+      return String(v == null ? '' : v).replace(/[^A-Za-z0-9_.-]/g, '_').slice(0, 80);
+    }
+
+    function safeTicker(v) {
+      return String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9._-]/g, '').slice(0, 20);
+    }
+
+    function toNum(v) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function parseLocalDate(str) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(str || ''));
+      if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      const d = new Date(str);
+      return d;
+    }
+
+    // Google Sheets bisa mengubah "2026-12-01" menjadi objek tanggal (terkirim sebagai "2026-11-30T17:00:00.000Z").
+    // Fungsi ini mengembalikannya ke format YYYY-MM-DD menurut zona waktu perangkat.
+    function normalizeDateStr(v) {
+      const s = String(v == null ? '' : v).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      return Number.isNaN(d.getTime()) ? todayLocal() : todayLocal(d);
+    }
+
+    function normalizeYearMonth(v) {
+      const s = String(v == null ? '' : v).trim();
+      if (!s) return '';
+      if (/^\d{4}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (Number.isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    const ACCOUNT_TYPES = ['Bank', 'E-Wallet', 'Tunai', 'Tabungan', 'Utang'];
+
+    function sanitizeStoredData() {
+      userAccounts = (Array.isArray(userAccounts) ? userAccounts : [])
+        .filter(a => a && a.accountId)
+        .map(a => ({
+          ...a,
+          accountId: safeId(a.accountId),
+          name: String(a.name || 'Rekening').slice(0, 80),
+          type: ACCOUNT_TYPES.includes(a.type) ? a.type : 'Bank',
+          initialBalance: toNum(a.initialBalance),
+          color: String(a.color || 'blue').replace(/[^a-z-]/gi, '').slice(0, 20) || 'blue'
+        }));
+
+      transactions = (Array.isArray(transactions) ? transactions : [])
+        .filter(t => t && t.txId)
+        .map(t => ({
+          ...t,
+          txId: safeId(t.txId),
+          tanggal: normalizeDateStr(t.tanggal),
+          tipe: String(t.tipe || ''),
+          kategori: String(t.kategori || '').slice(0, 80),
+          catatan: String(t.catatan || '').slice(0, 500),
+          nominal: toNum(t.nominal),
+          accountId: safeId(t.accountId || ''),
+          toAccountId: safeId(t.toAccountId || ''),
+          savingMode: String(t.savingMode || '').replace(/[^a-z]/g, '').slice(0, 10),
+          assetTicker: safeTicker(t.assetTicker),
+          assetUnits: toNum(t.assetUnits),
+          isOpeningAsset: t.isOpeningAsset === true || String(t.isOpeningAsset).toLowerCase() === 'true'
+        }));
+
+      wishlists = (Array.isArray(wishlists) ? wishlists : [])
+        .filter(w => w && w.wishId)
+        .map(w => ({
+          ...w,
+          wishId: safeId(w.wishId),
+          nama: String(w.nama || '').slice(0, 80),
+          icon: String(w.icon || 'gift').replace(/[^a-z-]/gi, '').slice(0, 30) || 'gift',
+          target: toNum(w.target),
+          saved: toNum(w.saved)
+        }));
+
+      recurringItems = (Array.isArray(recurringItems) ? recurringItems : [])
+        .filter(r => r && r.recId)
+        .map(r => ({
+          ...r,
+          recId: safeId(r.recId),
+          nama: String(r.nama || '').slice(0, 80),
+          accountId: safeId(r.accountId || ''),
+          nominal: toNum(r.nominal),
+          dayOfMonth: Math.min(31, Math.max(1, Math.round(toNum(r.dayOfMonth)) || 1)),
+          lastRunMonth: normalizeYearMonth(r.lastRunMonth)
+        }));
+
+      customExpenseCategories = (Array.isArray(customExpenseCategories) ? customExpenseCategories : [])
+        .map(c => String(c || '').trim().slice(0, 40)).filter(Boolean);
+
+      deletedEntities = (Array.isArray(deletedEntities) ? deletedEntities : [])
+        .filter(d => d && d.type && d.id)
+        .map(d => ({ type: String(d.type), id: String(d.id) }));
     }
 
     // -------------------- SAFE STORAGE HELPERS --------------------
@@ -1613,12 +1726,9 @@
         const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
         return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
       }
-      let h = 2166136261;
-      for (let i = 0; i < raw.length; i++) {
-        h ^= raw.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return 'FALLBACK-' + (h >>> 0).toString(16);
+      // Tanpa Web Crypto (biasanya karena halaman dibuka lewat HTTP biasa) kata sandi tidak boleh diproses
+      // dengan hash lemah buatan sendiri.
+      throw new Error('Browser ini tidak mendukung enkripsi kata sandi. Buka aplikasi lewat alamat HTTPS.');
     }
 
     function switchAuthTab(mode) {
@@ -1781,7 +1891,7 @@
 
         if (authMode === 'register') {
           if (!nama) throw new Error('Nama lengkap wajib diisi.');
-          if (password.length < 4) throw new Error('Kata sandi minimal 4 karakter.');
+          if (password.length < 8) throw new Error('Kata sandi minimal 8 karakter.');
           const passwordHash = await hashPassword(password, email);
 
           if (hasServer) {
@@ -1793,8 +1903,7 @@
               nama,
               email,
               passwordHash,
-              otp,
-              apiKey: getGeminiApiKey()
+              otp
             });
             if (!res || typeof res !== 'object') {
               throw new Error('Respons server tidak valid. Pastikan Kode.gs sudah diperbarui dan di-deploy versi baru.');
@@ -1915,6 +2024,12 @@
     function logoutUser() {
       currentUser = null;
       safeSetStorage('jagotrack_session', '');
+      // Kosongkan data di memori & percakapan AI supaya tidak terlihat oleh akun berikutnya di perangkat yang sama
+      userAccounts = []; transactions = []; wishlists = []; recurringItems = [];
+      customExpenseCategories = []; monthlyBudgets = {}; manualMarketPrices = {}; deletedEntities = [];
+      pendingAiProposals = {};
+      aiChatHistory = aiChatHistory.slice(0, 1);
+      activeAccountFilter = 'ALL';
       toggleSettingsModal(false);
       document.getElementById('app-screen')?.classList.add('hidden');
       document.getElementById('auth-screen')?.classList.remove('hidden');
@@ -1980,6 +2095,7 @@
       manualMarketPrices = JSON.parse(safeGetStorage(getStorageKey('market_prices'), '{}'));
       deletedEntities = JSON.parse(safeGetStorage(getStorageKey('deleted'), '[]'));
       userPreferences = JSON.parse(safeGetStorage(getStorageKey('prefs'), '{"defaultAccountId":"ACC-MANDIRI"}'));
+      sanitizeStoredData();
 
       if (seedDemoIfEmpty && transactions.length === 0) {
         seedDemoData();
@@ -2064,10 +2180,23 @@
     }
 
     // -------------------- ACCOUNT BALANCES & MULTI-ACCOUNT CRUD --------------------
+    // Rekening jenis "Utang" (kartu kredit, cicilan, pinjaman) = KEWAJIBAN. Saldo awal diisi sebagai sisa utang
+    // (angka positif) dan dihitung sebagai saldo negatif. Pengeluaran lewat rekening ini menambah utang;
+    // Transfer ke rekening ini = membayar utang.
+    function isDebtAccount(acc) {
+      return !!acc && acc.type === 'Utang';
+    }
+
+    // Untuk transaksi Investasi, savingMode 'sell' menandai PENJUALAN (nominal = hasil jual, masuk ke kas).
+    function isInvestSale(t) {
+      return !!t && t.tipe === 'Investasi' && t.savingMode === 'sell';
+    }
+
     function computeAccountBalances() {
       const balances = {};
       userAccounts.forEach(acc => {
-        balances[acc.accountId] = Number(acc.initialBalance) || 0;
+        const initial = Number(acc.initialBalance) || 0;
+        balances[acc.accountId] = isDebtAccount(acc) ? -Math.abs(initial) : initial;
       });
 
       transactions.forEach(t => {
@@ -2087,10 +2216,29 @@
             if (balances[t.accountId] !== undefined) balances[t.accountId] -= nom;
           }
         } else if (t.tipe === 'Investasi' && !t.isOpeningAsset) {
-          if (balances[t.accountId] !== undefined) balances[t.accountId] -= nom;
+          if (isInvestSale(t)) {
+            if (balances[t.accountId] !== undefined) balances[t.accountId] += nom;
+          } else {
+            if (balances[t.accountId] !== undefined) balances[t.accountId] -= nom;
+          }
         }
       });
       return balances;
+    }
+
+    // Total kas/aset likuid (rekening bukan utang) dan total kewajiban (rekening utang, selalu >= 0)
+    function sumLiquidBalances(balances) {
+      return userAccounts.reduce((s, a) => isDebtAccount(a) ? s : s + (balances[a.accountId] || 0), 0);
+    }
+
+    function sumLiabilities(balances) {
+      return userAccounts.reduce((s, a) => isDebtAccount(a) ? s + Math.max(0, -(balances[a.accountId] || 0)) : s, 0);
+    }
+
+    function updateAccountInitialLabel() {
+      const label = document.getElementById('acc-initial-label');
+      const type = document.getElementById('acc-type-input')?.value;
+      if (label) label.textContent = type === 'Utang' ? 'Sisa Utang Saat Ini (Rp)' : 'Saldo Awal (Rp)';
     }
 
     function getAccountNameById(id) {
@@ -2143,6 +2291,7 @@
       document.getElementById('acc-color-input').value = 'blue';
       document.getElementById('acc-submit-label').textContent = 'Tambah Rekening';
       document.getElementById('acc-cancel-edit-btn').classList.add('hidden');
+      updateAccountInitialLabel();
     }
 
     function startEditAccount(accountId) {
@@ -2155,6 +2304,7 @@
       document.getElementById('acc-color-input').value = acc.color || 'blue';
       document.getElementById('acc-submit-label').textContent = 'Simpan Perubahan';
       document.getElementById('acc-cancel-edit-btn').classList.remove('hidden');
+      updateAccountInitialLabel();
     }
 
     function handleAddAccount(e) {
@@ -2200,6 +2350,11 @@
         showToast('Minimal harus ada 1 rekening aktif.', 'warning');
         return;
       }
+      const usedCount = transactions.filter(t => t.accountId === accountId || t.toAccountId === accountId).length;
+      if (usedCount > 0) {
+        showToast(`Rekening ini dipakai di ${usedCount} transaksi. Hapus atau pindahkan transaksinya dulu agar saldo tidak hilang/selisih.`, 'warning');
+        return;
+      }
       showConfirmDialog('Hapus Rekening?', 'Rekening akan dihapus dari daftar dompet aktif Anda.', () => {
         userAccounts = userAccounts.filter(a => a.accountId !== accountId);
         deletedEntities.push({ type: 'account', id: accountId });
@@ -2222,7 +2377,7 @@
           <div class="min-w-0 pr-2">
             <span class="font-bold">${escapeHtml(acc.name)}</span>
             <span class="text-slate-400 ml-1">(${escapeHtml(acc.type)})</span>
-            <p class="text-[11px] text-slate-500 tabular-nums truncate">Saldo saat ini: ${formatRupiah(balances[acc.accountId] || 0)} • Awal: ${formatRupiah(acc.initialBalance || 0)}</p>
+            <p class="text-[11px] text-slate-500 tabular-nums truncate">${isDebtAccount(acc) ? `Sisa utang: ${formatRupiah(Math.max(0, -(balances[acc.accountId] || 0)))} • Awal: ${formatRupiah(acc.initialBalance || 0)}` : `Saldo saat ini: ${formatRupiah(balances[acc.accountId] || 0)} • Awal: ${formatRupiah(acc.initialBalance || 0)}`}</p>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" onclick="startEditAccount('${acc.accountId}')" class="p-1.5 text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-950/60 rounded-lg" title="Edit Rekening">
@@ -2236,20 +2391,42 @@
     }
 
     // -------------------- PORTFOLIO AGGREGATION & NET WORTH --------------------
+    // Metode biaya: RATA-RATA TERTIMBANG (average cost). Transaksi diurutkan menurut tanggal.
+    // Pembelian menambah unit & modal; penjualan mengurangi unit dan modal sebesar (modal rata-rata x unit terjual),
+    // selisih hasil jual dengan modal itu = laba/rugi TEREALISASI. Sisa unit dinilai harga pasar = laba/rugi BELUM terealisasi.
     function computePortfolioSummary() {
       const map = {};
-      transactions.forEach(t => {
-        if (t.tipe === 'Investasi' && t.assetTicker) {
-          const ticker = t.assetTicker.toUpperCase().trim();
-          if (!map[ticker]) {
-            map[ticker] = { ticker, totalUnits: 0, totalCost: 0 };
+      const invTxs = transactions
+        .filter(t => t.tipe === 'Investasi' && t.assetTicker)
+        .slice()
+        .sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)) || (a.updatedAt || 0) - (b.updatedAt || 0));
+
+      invTxs.forEach(t => {
+        const ticker = t.assetTicker.toUpperCase().trim();
+        if (!map[ticker]) {
+          map[ticker] = { ticker, totalUnits: 0, totalCost: 0, realizedPnl: 0 };
+        }
+        const item = map[ticker];
+        const units = Number(t.assetUnits) || 0;
+        const nominal = Number(t.nominal) || 0;
+        if (isInvestSale(t)) {
+          const soldUnits = Math.min(units, item.totalUnits);
+          if (soldUnits > 0 && item.totalUnits > 0) {
+            const avg = item.totalCost / item.totalUnits;
+            const costRemoved = avg * soldUnits;
+            const proceeds = units > 0 ? nominal * (soldUnits / units) : nominal;
+            item.realizedPnl += proceeds - costRemoved;
+            item.totalUnits -= soldUnits;
+            item.totalCost -= costRemoved;
+            if (item.totalUnits < 1e-9) { item.totalUnits = 0; item.totalCost = 0; }
           }
-          map[ticker].totalUnits += Number(t.assetUnits) || 0;
-          map[ticker].totalCost += Number(t.nominal) || 0;
+        } else {
+          item.totalUnits += units;
+          item.totalCost += nominal;
         }
       });
 
-      const assets = Object.values(map).map(item => {
+      const all = Object.values(map).map(item => {
         const safeUnits = Math.max(0, Number(item.totalUnits) || 0);
         const safeCost = Math.max(0, Number(item.totalCost) || 0);
         const avgBuyPrice = safeUnits > 0 ? safeCost / safeUnits : 0;
@@ -2261,12 +2438,27 @@
         return { ...item, totalUnits: safeUnits, totalCost: safeCost, avgBuyPrice, marketPrice, currentValue, pnl, pnlPct };
       });
 
+      const totalRealized = all.reduce((s, a) => s + a.realizedPnl, 0);
+      // Aset yang sudah habis terjual tidak ditampilkan sebagai kartu kepemilikan
+      const assets = all.filter(a => a.totalUnits > 0);
       const totalCost = assets.reduce((s, a) => s + a.totalCost, 0);
       const totalValue = assets.reduce((s, a) => s + a.currentValue, 0);
       const totalPnl = totalValue - totalCost;
       const totalPnlPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
 
-      return { assets, totalCost, totalValue, totalPnl, totalPnlPct };
+      return { assets, totalCost, totalValue, totalPnl, totalPnlPct, totalRealized };
+    }
+
+    // Jumlah unit yang sedang dimiliki untuk satu ticker (dipakai memvalidasi penjualan)
+    function getHeldUnits(ticker, excludeTxId = null, asOfDate = null) {
+      const saved = transactions;
+      try {
+        transactions = saved.filter(t => t.txId !== excludeTxId && (!asOfDate || String(t.tanggal) <= asOfDate));
+        const found = computePortfolioSummary().assets.find(a => a.ticker === ticker);
+        return found ? found.totalUnits : 0;
+      } finally {
+        transactions = saved;
+      }
     }
 
     function computeCumulativeSavings() {
@@ -2286,10 +2478,11 @@
 
       const monthIncome = thisMonthTxs.filter(t => t.tipe === 'Pemasukan').reduce((s, t) => s + (Number(t.nominal) || 0), 0);
       const monthExpense = thisMonthTxs.filter(t => t.tipe === 'Pengeluaran').reduce((s, t) => s + (Number(t.nominal) || 0), 0);
-      const monthSaved = thisMonthTxs.filter(t => (t.tipe === 'Tabungan' && t.savingMode !== 'withdraw') || (t.tipe === 'Investasi' && !t.isOpeningAsset)).reduce((s, t) => s + (Number(t.nominal) || 0), 0);
+      const monthSaved = thisMonthTxs.filter(t => (t.tipe === 'Tabungan' && t.savingMode !== 'withdraw') || (t.tipe === 'Investasi' && !t.isOpeningAsset && !isInvestSale(t))).reduce((s, t) => s + (Number(t.nominal) || 0), 0);
 
       const balances = computeAccountBalances();
-      const totalLiquid = Object.values(balances).reduce((s, b) => s + b, 0) + Math.max(0, computeCumulativeSavings());
+      // Dana darurat = kas + tabungan, tidak termasuk rekening utang
+      const totalLiquid = sumLiquidBalances(balances) + Math.max(0, computeCumulativeSavings());
       const portfolio = computePortfolioSummary();
 
       let savingScore = 15;
@@ -2299,12 +2492,24 @@
         savingScore = Math.min(25, Math.max(0, Math.round((rate / 0.2) * 25)));
       }
 
-      const avgMonthlyExpense = monthExpense > 0 ? monthExpense : 3000000;
+      // Rata-rata pengeluaran bulanan = rata-rata 3 bulan PENUH terakhir yang ada datanya.
+      // (Memakai pengeluaran bulan berjalan saja membuat skor melambung di awal bulan.)
+      const pastMonthTotals = [1, 2, 3].map(back => {
+        const d = new Date(now.getFullYear(), now.getMonth() - back, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        return transactions
+          .filter(t => t.tipe === 'Pengeluaran' && String(t.tanggal).startsWith(key))
+          .reduce((s, t) => s + (Number(t.nominal) || 0), 0);
+      }).filter(v => v > 0);
+      const avgMonthlyExpense = pastMonthTotals.length > 0
+        ? pastMonthTotals.reduce((s, v) => s + v, 0) / pastMonthTotals.length
+        : (monthExpense > 0 ? monthExpense : 3000000);
       const runwayMonths = totalLiquid / avgMonthlyExpense;
-      const emergencyScore = Math.min(25, Math.max(0, Math.round((runwayMonths / 3) * 25)));
+      // Skor penuh bila dana likuid setara 6 bulan pengeluaran (acuan umum 3-6 bulan)
+      const emergencyScore = Math.min(25, Math.max(0, Math.round((runwayMonths / 6) * 25)));
 
       const budgetKeys = Object.keys(monthlyBudgets).filter(k => Number(monthlyBudgets[k]) > 0);
-      let budgetScore = 22;
+      let budgetScore = 12; // netral bila belum menetapkan anggaran (bukan nilai nyaris penuh)
       if (budgetKeys.length > 0) {
         let withinCount = 0;
         budgetKeys.forEach(cat => {
@@ -2337,7 +2542,7 @@
         label = 'Perlu Perhatian';
         badgeClass = 'bg-amber-500/10 text-amber-500';
         strokeClass = 'stroke-amber-500';
-        advice = 'Arus kas cukup terkendali, namun rasio dana darurat atau alokasi investasi masih bisa ditingkatkan menuju 20%.';
+        advice = 'Arus kas cukup terkendali, namun dana darurat (target 6 bulan pengeluaran), anggaran, atau alokasi investasi masih bisa ditingkatkan.';
       } else if (totalScore < 80) {
         label = 'Stabil';
         badgeClass = 'bg-sky-500/10 text-sky-500';
@@ -2357,7 +2562,7 @@
           return false;
         }
         if (filter === 'ALL') return true;
-        const d = new Date(t.tanggal);
+        const d = parseLocalDate(t.tanggal);
         if (isNaN(d.getTime())) return true;
         if (filter === 'THIS_MONTH') {
           return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
@@ -2376,7 +2581,8 @@
 
     function renderDashboard() {
       const balances = computeAccountBalances();
-      const totalOperational = Object.values(balances).reduce((s, b) => s + b, 0);
+      const totalOperational = sumLiquidBalances(balances);
+      const totalLiabilities = sumLiabilities(balances);
       const filteredTxs = getFilteredTransactionsByPeriod();
 
       const incomeTxs = filteredTxs.filter(t => t.tipe === 'Pemasukan');
@@ -2387,6 +2593,7 @@
       const portfolio = computePortfolioSummary();
 
       document.getElementById('kpi-total-balance').textContent = formatRupiah(totalOperational);
+      document.getElementById('kpi-total-balance').title = totalLiabilities > 0 ? `Belum termasuk utang: ${formatRupiah(totalLiabilities, true)}` : '';
       document.getElementById('kpi-income').textContent = formatRupiah(totalIncome);
       document.getElementById('kpi-income-count').textContent = `${incomeTxs.length} transaksi pemasukan`;
       document.getElementById('kpi-expense').textContent = formatRupiah(totalExpense);
@@ -2435,7 +2642,9 @@
               </div>
               <span class="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 text-[10px] font-semibold text-slate-500 shrink-0">${escapeHtml(acc.type)}</span>
             </div>
-            <p class="text-base font-extrabold tabular-nums">${formatRupiah(bal)}</p>
+            ${isDebtAccount(acc)
+              ? `<p class="text-[10px] font-bold uppercase text-rose-400">Sisa utang</p><p class="text-base font-extrabold tabular-nums text-rose-500">${formatRupiah(Math.max(0, -bal))}</p>`
+              : `<p class="text-base font-extrabold tabular-nums">${formatRupiah(bal)}</p>`}
           </button>
         `;
       }).join('');
@@ -2613,7 +2822,7 @@
       };
 
       container.innerHTML = list.map(t => {
-        const isPlus = t.tipe === 'Pemasukan' || (t.tipe === 'Tabungan' && t.savingMode === 'withdraw');
+        const isPlus = t.tipe === 'Pemasukan' || (t.tipe === 'Tabungan' && t.savingMode === 'withdraw') || isInvestSale(t);
         const amountClass = t.tipe === 'Pemasukan' ? 'text-emerald-500' : t.tipe === 'Pengeluaran' ? 'text-rose-500' : 'text-violet-500';
         const accLabel = t.isOpeningAsset
           ? 'Saldo Awal Portofolio'
@@ -2625,9 +2834,9 @@
           <div class="py-3 flex items-center justify-between gap-3 group">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${badgeStyles[t.tipe] || 'bg-slate-500/10 text-slate-400'}">${escapeHtml(t.tipe)}</span>
+                <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${badgeStyles[t.tipe] || 'bg-slate-500/10 text-slate-400'}">${escapeHtml(t.tipe)}${isInvestSale(t) ? ' • Jual' : ''}</span>
                 <span class="font-bold text-xs truncate">${escapeHtml(t.catatan || t.kategori)}</span>
-                ${t.assetTicker ? `<span class="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-400 text-[10px] font-extrabold">${escapeHtml(t.assetTicker)} (${t.assetUnits} unit)</span>` : ''}
+                ${t.assetTicker ? `<span class="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-400 text-[10px] font-extrabold">${escapeHtml(t.assetTicker)} (${escapeHtml(t.assetUnits)} unit)</span>` : ''}
               </div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                 ${escapeHtml(t.tanggal)} • ${escapeHtml(t.kategori)} • ${escapeHtml(accLabel)}
@@ -2671,7 +2880,9 @@
         document.getElementById('tx-date').value = tx.tanggal;
         if (tx.accountId) document.getElementById('tx-account').value = tx.accountId;
         if (tx.toAccountId) document.getElementById('tx-to-account').value = tx.toAccountId;
-        if (tx.savingMode) document.getElementById('tx-saving-mode').value = tx.savingMode;
+        if (tx.tipe === 'Tabungan' && tx.savingMode) document.getElementById('tx-saving-mode').value = tx.savingMode;
+        document.getElementById('tx-invest-mode').value = isInvestSale(tx) ? 'sell' : 'buy';
+        updateInvestAccountLabel();
         if (tx.kategori) {
           const catSelect = document.getElementById('tx-category');
           if (![...catSelect.options].some(o => o.value === tx.kategori)) {
@@ -2687,6 +2898,7 @@
         document.getElementById('tx-note').value = tx.catatan || '';
       } else {
         document.getElementById('tx-modal-title').textContent = 'Catat Transaksi Baru';
+        document.getElementById('tx-invest-mode').value = 'buy';
         const targetType = presetType || 'Pengeluaran';
         const radio = document.querySelector(`input[name="tx-type"][value="${targetType}"]`);
         if (radio) radio.checked = true;
@@ -2708,6 +2920,15 @@
       const modal = document.getElementById('tx-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+    }
+
+    function updateInvestAccountLabel() {
+      const accLabel = document.getElementById('tx-account-label');
+      if (!accLabel) return;
+      const tipe = document.querySelector('input[name="tx-type"]:checked')?.value;
+      if (tipe === 'Investasi') {
+        accLabel.textContent = document.getElementById('tx-invest-mode')?.value === 'sell' ? 'Rekening Penerima Hasil Jual' : 'Rekening Pembayaran';
+      }
     }
 
     function handleTxTypeChange() {
@@ -2742,11 +2963,22 @@
         catGroup.classList.add('hidden');
         catSelect.innerHTML = `<option value="Tabungan">Tabungan</option>`;
       } else if (tipe === 'Investasi') {
-        accLabel.textContent = 'Rekening Pembayaran';
+        accLabel.textContent = document.getElementById('tx-invest-mode')?.value === 'sell' ? 'Rekening Penerima Hasil Jual' : 'Rekening Pembayaran';
         investGroup.classList.remove('hidden');
         investGroup.classList.add('grid');
         catGroup.classList.add('hidden');
         catSelect.innerHTML = `<option value="Investasi">Investasi</option>`;
+      }
+    }
+
+    // Saldo semua rekening TANPA satu transaksi tertentu (dipakai saat mengedit / memeriksa saldo minus)
+    function getBalancesWithout(txId) {
+      const saved = transactions;
+      try {
+        transactions = saved.filter(t => t.txId !== txId);
+        return computeAccountBalances();
+      } finally {
+        transactions = saved;
       }
     }
 
@@ -2760,11 +2992,18 @@
       const tanggal = document.getElementById('tx-date').value;
       const accountId = document.getElementById('tx-account').value;
       const toAccountId = tipe === 'Transfer' ? document.getElementById('tx-to-account').value : '';
-      const savingMode = tipe === 'Tabungan' ? document.getElementById('tx-saving-mode').value : '';
+      const investMode = tipe === 'Investasi' && document.getElementById('tx-invest-mode').value === 'sell' ? 'sell' : 'buy';
+      // Investasi: savingMode 'sell' = penjualan (lihat isInvestSale)
+      const savingMode = tipe === 'Tabungan'
+        ? document.getElementById('tx-saving-mode').value
+        : (tipe === 'Investasi' && investMode === 'sell' ? 'sell' : '');
       const kategori = document.getElementById('tx-category').value || tipe;
       const assetTicker = tipe === 'Investasi' ? document.getElementById('tx-ticker').value.trim().toUpperCase() : '';
       const assetUnits = tipe === 'Investasi' ? (Number(document.getElementById('tx-units').value) || 0) : 0;
       const catatan = document.getElementById('tx-note').value.trim();
+
+      const existingTx = editId ? transactions.find(t => t.txId === editId) : null;
+      const isOpening = !!(existingTx && existingTx.isOpeningAsset);
 
       if (!Number.isSafeInteger(nominal) || nominal <= 0) {
         showToast('Nominal harus berupa angka positif yang valid.', 'warning');
@@ -2774,7 +3013,9 @@
         showToast('Tanggal transaksi tidak valid atau berada di masa depan.', 'warning');
         return;
       }
-      if (!userAccounts.some(a => a.accountId === accountId) && !(tipe === 'Investasi' && accountId === '')) {
+      // Hanya "Aset Lama" (saldo awal portofolio) yang boleh tanpa rekening. Transaksi investasi biasa WAJIB
+      // punya rekening agar kas ikut berkurang / bertambah.
+      if (!isOpening && !userAccounts.some(a => a.accountId === accountId)) {
         showToast('Pilih rekening yang valid.', 'warning');
         return;
       }
@@ -2786,9 +3027,28 @@
         showToast('Ticker dan jumlah unit investasi harus valid serta lebih dari 0.', 'warning');
         return;
       }
+      if (isOpening && investMode === 'sell') {
+        showToast('Aset lama (saldo awal) tidak bisa diubah menjadi penjualan. Catat penjualan sebagai transaksi baru.', 'warning');
+        return;
+      }
+      if (tipe === 'Investasi' && investMode === 'sell') {
+        const held = getHeldUnits(assetTicker, editId, tanggal);
+        if (assetUnits > held + 1e-9) {
+          showToast(`Unit yang dijual (${assetUnits}) melebihi unit ${assetTicker} yang dimiliki pada tanggal itu (${held}).`, 'warning');
+          return;
+        }
+      }
+      if (tipe === 'Tabungan' && savingMode === 'withdraw') {
+        const savedBalance = transactions
+          .filter(t => t.txId !== editId && t.tipe === 'Tabungan')
+          .reduce((sum, t) => sum + (t.savingMode === 'withdraw' ? -(Number(t.nominal) || 0) : (Number(t.nominal) || 0)), 0);
+        if (nominal > savedBalance) {
+          showToast(`Penarikan melebihi saldo tabungan yang tercatat (${formatRupiah(Math.max(0, savedBalance), true)}). Catat setoran tabungan dulu atau kurangi nominal.`, 'warning');
+          return;
+        }
+      }
 
       const ts = Date.now();
-      const existingTx = editId ? transactions.find(t => t.txId === editId) : null;
       const txPayload = {
         txId: editId || genId('TX'),
         userId: currentUser.userId,
@@ -2797,30 +3057,52 @@
         kategori,
         nominal,
         catatan,
-        accountId: existingTx?.isOpeningAsset ? '' : accountId,
+        accountId: isOpening ? '' : accountId,
         toAccountId,
         savingMode,
         assetTicker,
         assetUnits,
-        isOpeningAsset: existingTx ? !!existingTx.isOpeningAsset : false,
+        isOpeningAsset: isOpening,
         updatedAt: ts,
         deviceId: getDeviceId()
       };
 
-      if (editId) {
-        const idx = transactions.findIndex(t => t.txId === editId);
-        if (idx !== -1) transactions[idx] = txPayload;
-        showToast('Transaksi diperbarui!', 'success');
-      } else {
-        transactions.push(txPayload);
-        showToast('Transaksi berhasil dicatat!', 'success');
-      }
+      const commit = () => {
+        if (editId) {
+          const idx = transactions.findIndex(t => t.txId === editId);
+          if (idx !== -1) transactions[idx] = txPayload;
+          showToast('Transaksi diperbarui!', 'success');
+        } else {
+          transactions.push(txPayload);
+          showToast('Transaksi berhasil dicatat!', 'success');
+        }
 
-      saveAllUserData();
-      if (getGasUrl()) runTwoWaySync(true);
-      closeTxModal();
-      if (activeMainView === 'portfolio') renderPortfolio();
-      else renderDashboard();
+        saveAllUserData();
+        if (getGasUrl()) runTwoWaySync(true);
+        closeTxModal();
+        if (activeMainView === 'portfolio') renderPortfolio();
+        else renderDashboard();
+      };
+
+      // Peringatan saldo minus: transaksi yang mengeluarkan uang dari rekening kas/e-wallet/bank
+      const isOutflow = !isOpening && (
+        tipe === 'Pengeluaran' || tipe === 'Transfer' ||
+        (tipe === 'Tabungan' && savingMode !== 'withdraw') ||
+        (tipe === 'Investasi' && investMode === 'buy')
+      );
+      const srcAcc = userAccounts.find(a => a.accountId === accountId);
+      if (isOutflow && srcAcc && !isDebtAccount(srcAcc)) {
+        const currentBal = getBalancesWithout(editId)[accountId] || 0;
+        if (currentBal - nominal < 0) {
+          showConfirmDialog(
+            'Saldo Akan Minus',
+            `Saldo ${srcAcc.name} saat ini ${formatRupiah(currentBal, true)}, sehingga setelah transaksi ini menjadi ${formatRupiah(currentBal - nominal, true)}. Periksa kembali rekening atau nominal. Tetap simpan?`,
+            commit
+          );
+          return;
+        }
+      }
+      commit();
     }
 
     function deleteTransaction(txId) {
@@ -2859,8 +3141,8 @@
       const cost = parseNominalInput(document.getElementById('open-asset-cost').value);
       const note = document.getElementById('open-asset-note').value.trim();
 
-      if (!ticker || units <= 0 || cost <= 0) {
-        showToast('Lengkapi ticker, jumlah unit, dan modal awal.', 'warning');
+      if (!/^[A-Z0-9._-]{1,20}$/.test(ticker) || !(units > 0) || cost <= 0) {
+        showToast('Lengkapi ticker (huruf/angka, maks. 20 karakter), jumlah unit, dan modal awal.', 'warning');
         return;
       }
 
@@ -2945,14 +3227,16 @@
 
     function renderPortfolio() {
       const balances = computeAccountBalances();
-      const totalLiquid = Object.values(balances).reduce((s, b) => s + b, 0) + Math.max(0, computeCumulativeSavings());
+      const totalLiquid = sumLiquidBalances(balances) + Math.max(0, computeCumulativeSavings());
+      const totalLiabilities = sumLiabilities(balances);
       const portfolio = computePortfolioSummary();
-      const netWorth = totalLiquid + portfolio.totalValue;
+      // Kekayaan bersih = aset (kas + tabungan + portofolio) dikurangi kewajiban (utang)
+      const netWorth = totalLiquid + portfolio.totalValue - totalLiabilities;
 
       document.getElementById('port-net-worth').textContent = formatRupiah(netWorth);
-      document.getElementById('port-net-worth-sub').textContent = `Kas & Tabungan: ${formatRupiah(totalLiquid)} • Aset Portofolio: ${formatRupiah(portfolio.totalValue)}`;
+      document.getElementById('port-net-worth-sub').textContent = `Kas & Tabungan: ${formatRupiah(totalLiquid)} • Aset Portofolio: ${formatRupiah(portfolio.totalValue)}${totalLiabilities > 0 ? ` • Utang: -${formatRupiah(totalLiabilities)}` : ''}`;
       document.getElementById('port-total-value').textContent = formatRupiah(portfolio.totalValue);
-      document.getElementById('port-total-cost').textContent = `Modal: ${formatRupiah(portfolio.totalCost)}`;
+      document.getElementById('port-total-cost').textContent = `Modal: ${formatRupiah(portfolio.totalCost)}${Math.round(portfolio.totalRealized) !== 0 ? ` • Laba/rugi terealisasi: ${portfolio.totalRealized > 0 ? '+' : ''}${formatRupiah(portfolio.totalRealized)}` : ''}`;
 
       const pnlEl = document.getElementById('port-total-pnl');
       const pnlPctEl = document.getElementById('port-total-pnl-pct');
@@ -3281,7 +3565,7 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <input type="text" data-budget-cat="${escapeHtml(cat)}" oninput="formatCurrencyField(this)" value="${val > 0 ? val.toLocaleString('id-ID') : ''}" placeholder="0" class="w-28 sm:w-32 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-right tabular-nums" />
-              ${isCustom ? `<button type="button" onclick="deleteCustomExpenseCategory('${escapeHtml(cat).replace(/'/g, "\\'")}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors" title="Hapus Kategori Kustom"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : '<span class="w-6"></span>'}
+              ${isCustom ? `<button type="button" data-cat="${escapeHtml(cat)}" onclick="deleteCustomExpenseCategory(this.dataset.cat)" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors" title="Hapus Kategori Kustom"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : '<span class="w-6"></span>'}
             </div>
           </div>
         `;
@@ -3362,6 +3646,7 @@
           });
           customExpenseCategories = customExpenseCategories.filter(c => c.toLowerCase() !== catName.toLowerCase());
           delete monthlyBudgets[catName];
+          if (currentUser) deletedEntities.push({ type: 'budget', id: `${currentUser.userId}_${catName}` });
           saveAllUserData();
           if (getGasUrl()) runTwoWaySync(true);
           renderBudgetModalInputs();
@@ -3419,6 +3704,7 @@
         updatedAt: Date.now()
       });
       saveAllUserData();
+      if (getGasUrl()) runTwoWaySync(true);
       renderRecurringList();
       document.getElementById('rec-name').value = '';
       document.getElementById('rec-nominal').value = '';
@@ -3430,30 +3716,42 @@
       if (!r || !currentUser) return;
       const now = new Date();
       const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      transactions.push({
-        txId: genId('TX-REC'),
-        userId: currentUser.userId,
-        tanggal: todayLocal(now),
-        tipe: r.tipe,
-        kategori: r.kategori,
-        nominal: r.nominal,
-        catatan: `[Rutin] ${r.nama}`,
-        accountId: r.accountId,
-        savingMode: r.tipe === 'Tabungan' ? 'deposit' : '',
-        updatedAt: Date.now(),
-        deviceId: getDeviceId()
-      });
-      r.lastRunMonth = ym;
-      saveAllUserData();
-      renderRecurringList();
-      renderDashboard();
-      showToast(`Transaksi rutin "${r.nama}" berhasil dicatat!`, 'success');
+
+      const run = () => {
+        transactions.push({
+          txId: genId('TX-REC'),
+          userId: currentUser.userId,
+          tanggal: todayLocal(now),
+          tipe: r.tipe,
+          kategori: r.kategori,
+          nominal: r.nominal,
+          catatan: `[Rutin] ${r.nama}`,
+          accountId: r.accountId,
+          savingMode: r.tipe === 'Tabungan' ? 'deposit' : '',
+          updatedAt: Date.now(),
+          deviceId: getDeviceId()
+        });
+        r.lastRunMonth = ym;
+        r.updatedAt = Date.now(); // wajib: tanpa ini penanda "sudah jalan bulan ini" tidak ikut tersinkron
+        saveAllUserData();
+        if (getGasUrl()) runTwoWaySync(true);
+        renderRecurringList();
+        renderDashboard();
+        showToast(`Transaksi rutin "${r.nama}" berhasil dicatat!`, 'success');
+      };
+
+      if (r.lastRunMonth === ym) {
+        showConfirmDialog('Catat Lagi?', `"${r.nama}" sudah tercatat bulan ini. Catat sekali lagi?`, run);
+      } else {
+        run();
+      }
     }
 
     function deleteRecurring(recId) {
       recurringItems = recurringItems.filter(r => r.recId !== recId);
       deletedEntities.push({ type: 'recurring', id: recId });
       saveAllUserData();
+      if (getGasUrl()) runTwoWaySync(true);
       renderRecurringList();
     }
 
@@ -3466,21 +3764,27 @@
         const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
         // dayOfMonth 29-31 dijepit ke hari terakhir bulan itu (mis. 31 di Februari)
         if (r.lastRunMonth !== ym && now.getDate() >= Math.min(Number(r.dayOfMonth || 1), lastDay)) {
-          transactions.push({
-            txId: genId('TX-AUTO'),
-            userId: currentUser.userId,
-            tanggal: todayLocal(now),
-            tipe: r.tipe,
-            kategori: r.kategori,
-            nominal: r.nominal,
-            catatan: `[Otomatis] ${r.nama}`,
-            accountId: r.accountId,
-            savingMode: r.tipe === 'Tabungan' ? 'deposit' : '',
-            updatedAt: Date.now(),
-            deviceId: getDeviceId()
-          });
+          // ID deterministik (jadwal + bulan): bila dua HP sama-sama menjalankan, server menggabungkannya
+          // menjadi SATU transaksi, bukan dobel.
+          const autoId = safeId(`TX-AUTO-${r.recId}-${ym}`);
+          if (!transactions.some(t => t.txId === autoId)) {
+            transactions.push({
+              txId: autoId,
+              userId: currentUser.userId,
+              tanggal: todayLocal(now),
+              tipe: r.tipe,
+              kategori: r.kategori,
+              nominal: r.nominal,
+              catatan: `[Otomatis] ${r.nama}`,
+              accountId: r.accountId,
+              savingMode: r.tipe === 'Tabungan' ? 'deposit' : '',
+              updatedAt: Date.now(),
+              deviceId: getDeviceId()
+            });
+            ranCount++;
+          }
           r.lastRunMonth = ym;
-          ranCount++;
+          r.updatedAt = Date.now();
         }
       });
       if (ranCount > 0) {
@@ -3500,7 +3804,7 @@
         <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-xs">
           <div>
             <p class="font-bold">${escapeHtml(r.nama)} <span class="text-slate-400 font-normal">(Tgl ${r.dayOfMonth})</span></p>
-            <p class="text-[11px] text-slate-500">${escapeHtml(r.tipe)} • ${formatRupiah(r.nominal)} • ${getAccountNameById(r.accountId)}</p>
+            <p class="text-[11px] text-slate-500">${escapeHtml(r.tipe)} • ${formatRupiah(r.nominal)} • ${escapeHtml(getAccountNameById(r.accountId))}</p>
           </div>
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="runRecurringNow('${r.recId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">Catat</button>
@@ -3710,7 +4014,7 @@ Permintaan Pengguna: ${userQuery}`;
     function runLocalSmartAssistant(userText) {
       const lower = userText.toLowerCase();
       const balances = computeAccountBalances();
-      const totalLiquid = Object.values(balances).reduce((s, b) => s + b, 0);
+      const totalLiquid = sumLiquidBalances(balances);
       const portfolio = computePortfolioSummary();
       const health = computeFinancialHealthScore();
 
@@ -3803,7 +4107,7 @@ Permintaan Pengguna: ${userQuery}`;
 
       if (!apiKey) {
         if (imagePart) {
-          throw new Error('Fitur Scan Foto Struk memerlukan OPENROUTER_API_KEY di Kode.gs atau API Key di menu Akun → AI & Sheets.');
+          throw new Error('Fitur Scan Foto Struk memerlukan OPENROUTER_API_KEY di Script Properties server atau API Key di menu Akun → AI & Sheets.');
         }
         return null;
       }
@@ -4050,7 +4354,8 @@ Permintaan Pengguna: ${userQuery}`;
       const invalid = normalizedItems.some(item =>
         !allowedTypes.includes(item.tipe) || !Number.isSafeInteger(item.nominal) || item.nominal <= 0 ||
         !/^\d{4}-\d{2}-\d{2}$/.test(item.tanggal) ||
-        (item.tipe !== 'Investasi' && !userAccounts.some(a => a.accountId === item.accountId)) ||
+        item.tanggal > todayLocal() ||
+        !userAccounts.some(a => a.accountId === item.accountId) ||
         (item.tipe === 'Investasi' && (!/^[A-Z0-9._-]{1,20}$/i.test(String(item.assetTicker || '')) || !(Number(item.assetUnits) > 0))) ||
         (item.tipe === 'Transfer' && (!item.toAccountId || item.toAccountId === item.accountId || !userAccounts.some(a => a.accountId === item.toAccountId)))
       );
@@ -4193,6 +4498,14 @@ Permintaan Pengguna: ${userQuery}`;
       e.preventDefault();
       const oldPass = document.getElementById('set-old-pass').value;
       const newPass = document.getElementById('set-new-pass').value;
+      if (!oldPass) {
+        showToast('Masukkan kata sandi lama.', 'warning');
+        return;
+      }
+      if (newPass.length < 8) {
+        showToast('Kata sandi baru minimal 8 karakter.', 'warning');
+        return;
+      }
       const oldHash = await hashPassword(oldPass, currentUser.email);
       const newHash = await hashPassword(newPass, currentUser.email);
 
@@ -4244,15 +4557,8 @@ Permintaan Pengguna: ${userQuery}`;
       toggleSettingsModal(false);
       showToast('Pengaturan AI & Google Sheets disimpan!', 'success');
 
+      // API Key pribadi hanya disimpan di perangkat ini (tidak dikirim ke Google Sheets)
       if (url && currentUser && currentUser.userId !== 'USR-DEMO') {
-        try {
-          await callGasApi({
-            action: 'syncUserKey',
-            userId: currentUser.userId,
-            sessionToken: currentUser.sessionToken,
-            apiKey: key
-          });
-        } catch (_) {}
         runTwoWaySync(false);
       }
     }
@@ -4278,28 +4584,55 @@ Permintaan Pengguna: ${userQuery}`;
     }
 
     function importBackupJson(e) {
-      const file = e.target.files && e.target.files[0];
+      const input = e.target;
+      const file = input.files && input.files[0];
       if (!file) return;
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('File backup terlalu besar (maks. 10 MB).', 'error');
+        input.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = function(evt) {
+        let parsed;
         try {
-          const parsed = JSON.parse(evt.target.result);
-          if (Array.isArray(parsed.userAccounts)) userAccounts = parsed.userAccounts;
-          if (Array.isArray(parsed.transactions)) transactions = parsed.transactions;
-          if (Array.isArray(parsed.wishlists)) wishlists = parsed.wishlists;
-          if (Array.isArray(parsed.customExpenseCategories)) customExpenseCategories = parsed.customExpenseCategories;
-          if (parsed.monthlyBudgets) monthlyBudgets = parsed.monthlyBudgets;
-          if (Array.isArray(parsed.recurringItems)) recurringItems = parsed.recurringItems;
-          if (parsed.manualMarketPrices) manualMarketPrices = parsed.manualMarketPrices;
-          saveAllUserData();
-          renderDashboard();
-          toggleSettingsModal(false);
-          showToast('Data backup berhasil dipulihkan!', 'success');
+          parsed = JSON.parse(evt.target.result);
         } catch (err) {
           showToast('Format file backup JSON tidak valid.', 'error');
+          return;
         }
+        if (!parsed || typeof parsed !== 'object' || parsed.app !== 'JagoTrack Backup') {
+          showToast('Ini bukan file backup JagoTrack.', 'error');
+          return;
+        }
+        showConfirmDialog(
+          'Pulihkan Backup?',
+          'Data di perangkat ini akan DIGANTI dengan isi file backup (disarankan ekspor backup terbaru dulu). Jika terhubung ke Google Sheets, data akan digabung dengan data di server.',
+          () => {
+            if (Array.isArray(parsed.userAccounts)) userAccounts = parsed.userAccounts;
+            if (Array.isArray(parsed.transactions)) transactions = parsed.transactions;
+            if (Array.isArray(parsed.wishlists)) wishlists = parsed.wishlists;
+            if (Array.isArray(parsed.customExpenseCategories)) customExpenseCategories = parsed.customExpenseCategories;
+            if (parsed.monthlyBudgets && typeof parsed.monthlyBudgets === 'object' && !Array.isArray(parsed.monthlyBudgets)) {
+              monthlyBudgets = Object.fromEntries(Object.entries(parsed.monthlyBudgets).map(([k, v]) => [String(k).slice(0, 40), toNum(v)]));
+            }
+            if (Array.isArray(parsed.recurringItems)) recurringItems = parsed.recurringItems;
+            if (parsed.manualMarketPrices && typeof parsed.manualMarketPrices === 'object' && !Array.isArray(parsed.manualMarketPrices)) {
+              manualMarketPrices = Object.fromEntries(Object.entries(parsed.manualMarketPrices).map(([k, v]) => [safeTicker(k), toNum(v)]));
+            }
+            if (userAccounts.length === 0) userAccounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+            sanitizeStoredData(); // ID, tanggal & angka dibersihkan sebelum dipakai
+            populateAccountDropdowns();
+            saveAllUserData();
+            if (getGasUrl()) runTwoWaySync(true);
+            renderDashboard();
+            toggleSettingsModal(false);
+            showToast('Data backup berhasil dipulihkan!', 'success');
+          }
+        );
       };
       reader.readAsText(file);
+      input.value = '';
     }
 
     // -------------------- GAS MODAL & TWO-WAY SYNC --------------------
@@ -4402,6 +4735,7 @@ Permintaan Pengguna: ${userQuery}`;
           }
           if (Array.isArray(res.data.recurring)) recurringItems = res.data.recurring;
           deletedEntities = deletedEntities.filter(d => !sentDeleted.includes(d));
+          sanitizeStoredData(); // normalisasi tanggal/ID/angka dari server sebelum dipakai & disimpan
           saveAllUserData();
           populateAccountDropdowns();
           if (activeMainView === 'portfolio') renderPortfolio();
@@ -4426,24 +4760,34 @@ Permintaan Pengguna: ${userQuery}`;
       }
     }
 
+    // Sel CSV: semua teks dikutip, tanda kutip digandakan, dan teks yang diawali = + - @ diberi apostrof
+    // agar tidak dieksekusi sebagai rumus saat dibuka di Excel/Sheets (CSV injection).
+    function csvCell(v) {
+      let str = String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]/.test(str) && Number.isNaN(Number(str))) str = "'" + str;
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
     function exportTransactionsCsv() {
       if (transactions.length === 0) {
         showToast('Belum ada transaksi untuk diekspor.', 'warning');
         return;
       }
-      const headers = ['ID', 'Tanggal', 'Tipe', 'Rekening', 'Kategori', 'Nominal', 'Catatan', 'Ticker', 'Unit'];
+      const headers = ['ID', 'Tanggal', 'Tipe', 'Aksi', 'Rekening', 'Rekening Tujuan', 'Kategori', 'Nominal', 'Catatan', 'Ticker', 'Unit'];
       const rows = transactions.map(t => [
         t.txId,
         t.tanggal,
         t.tipe,
-        getAccountNameById(t.accountId),
+        t.savingMode || '',
+        t.isOpeningAsset ? 'Saldo Awal Portofolio' : getAccountNameById(t.accountId),
+        t.toAccountId ? getAccountNameById(t.toAccountId) : '',
         t.kategori,
-        t.nominal,
-        `"${String(t.catatan || '').replace(/"/g, '""')}"`,
+        Number(t.nominal) || 0,
+        t.catatan || '',
         t.assetTicker || '',
         t.assetUnits || ''
-      ].join(','));
-      const csv = [headers.join(','), ...rows].join('\n');
+      ].map(csvCell).join(','));
+      const csv = '\ufeff' + [headers.map(csvCell).join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -4454,12 +4798,17 @@ Permintaan Pengguna: ${userQuery}`;
 
     function copyGasCodeTemplate() {
       const code = `/**
- * JagoTrack v2 — Google Apps Script Backend (Kode.gs)
- * Fitur: Server Login Lintas HP, Verifikasi OTP Email 6 Digit, Built-in OpenRouter AI Proxy, & 2-Way Sync
+ * JagoTrack v3 — Google Apps Script Backend (Kode.gs)
+ * Fitur: Server Login Lintas HP, Verifikasi OTP Email 6 Digit, OpenRouter AI Proxy, & 2-Way Sync
  * Deployment: Web App | Execute as: Me | Who has access: Anyone
+ *
+ * PENTING (API Key AI):
+ * Simpan kunci di Project Settings (ikon roda gigi) -> Script Properties -> tambah properti
+ *   OPENROUTER_API_KEY = sk-or-v1-...
+ * Jangan menulis kunci langsung di file ini bila kode ini akan dibagikan/diunggah ke GitHub.
  */
 
-// Opsional: Tempelkan API Key OpenRouter (sk-or-v1-...) Anda di bawah ini agar JagoAI otomatis aktif di semua HP tanpa perlu Settings:
+// Cadangan (TIDAK disarankan). Biarkan kosong dan pakai Script Properties.
 const OPENROUTER_API_KEY = '';
 
 // Model OpenRouter (ID dicek di openrouter.ai/models). Ganti di sini bila ID berubah.
@@ -4467,6 +4816,44 @@ const OPENROUTER_API_KEY = '';
 const OPENROUTER_TEXT_MODEL = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 // Foto struk belanja (gambar) -> inclusionAI Ling 3.2 Flash. Juga cadangan bila Nemotron gagal.
 const OPENROUTER_VISION_MODEL = 'inclusionai/ling-3.2-flash:free';
+
+// Batas pemakaian (melindungi kuota API & email Anda)
+const AI_LIMIT_PER_HOUR = 30;          // permintaan AI per pengguna per jam
+const OTP_LIMIT_PER_HOUR = 30;         // total email OTP per jam (kuota MailApp harian terbatas)
+const MAX_PROMPT_CHARS = 20000;
+const MAX_IMAGE_B64_CHARS = 4000000;   // ~3 MB gambar
+
+const SCHEMAS = {
+  Users: ['userId', 'nama', 'email', 'passwordHash', 'sessionToken', 'createdAt', 'apiKey'],
+  OTP: ['email', 'code', 'expiresAt'],
+  Accounts: ['accountId', 'userId', 'name', 'type', 'initialBalance', 'color', 'updatedAt'],
+  Transactions: ['txId', 'userId', 'tanggal', 'tipe', 'kategori', 'nominal', 'catatan', 'accountId', 'toAccountId', 'savingMode', 'assetTicker', 'assetUnits', 'isOpeningAsset', 'updatedAt'],
+  Wishlists: ['wishId', 'userId', 'nama', 'icon', 'target', 'saved', 'priority', 'updatedAt'],
+  Budgets: ['budgetKey', 'userId', 'kategori', 'limit', 'updatedAt'],
+  Recurring: ['recId', 'userId', 'nama', 'tipe', 'accountId', 'kategori', 'nominal', 'dayOfMonth', 'lastRunMonth', 'updatedAt'],
+  Deleted: ['userId', 'type', 'id', 'deletedAt']
+};
+
+// Kolom yang harus berformat TEKS agar Google Sheets tidak mengubahnya jadi tanggal/angka
+// (mis. "2026-12-01" -> tanggal, "2026-12" -> 1 Des 2026, yang menggeser hari/bulan).
+const TEXT_COLUMNS = {
+  Users: ['passwordHash'],
+  Transactions: ['tanggal'],
+  Recurring: ['lastRunMonth']
+};
+
+const VALID_DELETE_TYPES = { account: 1, transaction: 1, wishlist: 1, budget: 1, recurring: 1 };
+
+// Jalankan SEKALI dari editor Apps Script (pilih fungsi ini lalu klik Run) untuk menyetujui izin
+// email (OTP), spreadsheet, penyimpanan sementara, dan koneksi ke layanan AI.
+function authorizeOnce() {
+  MailApp.getRemainingDailyQuota();
+  SpreadsheetApp.getActiveSpreadsheet().getName();
+  CacheService.getScriptCache().get('authorize_check');
+  PropertiesService.getScriptProperties().getKeys();
+  UrlFetchApp.fetch('https://openrouter.ai/api/v1/models', { muteHttpExceptions: true });
+  Logger.log('Izin sudah disetujui. Sekarang deploy versi baru Web App.');
+}
 
 function doPost(e) {
   var payload;
@@ -4492,7 +4879,7 @@ function doPost(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     ensureSheets_(ss);
 
-    if (action === 'ping') return jsonOut_({ status: 'ok', message: 'JagoTrack GAS v2 Live' });
+    if (action === 'ping') return jsonOut_({ status: 'ok', message: 'JagoTrack GAS v3 Live' });
     if (action === 'askAI') return handleAskAi_(ss, payload);
     if (action === 'sendOtp') return handleSendOtp_(ss, payload);
     if (action === 'register') return handleRegister_(ss, payload);
@@ -4501,7 +4888,6 @@ function doPost(e) {
     if (action === 'syncUserKey') return handleSyncUserKey_(ss, payload);
     if (action === 'updateProfile') return handleUpdateProfile_(ss, payload);
     if (action === 'changePassword') return handleChangePassword_(ss, payload);
-    if (action === 'upgradePasswordHash') return handleUpgradeHash_(ss, payload);
     if (action === 'syncTwoWay') return handleSyncTwoWay_(ss, payload);
     if (action === 'getMarketPrices') return handleMarketPrices_(ss, payload);
 
@@ -4513,32 +4899,57 @@ function doPost(e) {
   }
 }
 
+function getOpenRouterKey_() {
+  var fromProps = '';
+  try {
+    fromProps = PropertiesService.getScriptProperties().getProperty('OPENROUTER_API_KEY') || '';
+  } catch (e) {}
+  return String(fromProps || OPENROUTER_API_KEY || '').trim();
+}
+
 function handleAskAi_(ss, p) {
-  if (!verifyToken_(ss, String(p.userId || ''), p.sessionToken)) {
+  var userId = String(p.userId || '');
+  if (!verifyToken_(ss, userId, p.sessionToken)) {
     return jsonOut_({ status: 'error', message: 'Sesi tidak valid. Silakan masuk ulang.' });
   }
-  var apiKey = String(OPENROUTER_API_KEY || '').trim();
+  var apiKey = getOpenRouterKey_();
   if (!apiKey) {
-    return jsonOut_({ status: 'error', message: 'OPENROUTER_API_KEY belum diisi di Kode.gs.' });
+    return jsonOut_({ status: 'error', message: 'OPENROUTER_API_KEY belum diisi (Script Properties) di server.' });
   }
 
+  var promptText = String(p.prompt || '');
+  if (promptText.length > MAX_PROMPT_CHARS) {
+    return jsonOut_({ status: 'error', message: 'Permintaan AI terlalu panjang.' });
+  }
   var hasImage = !!(p.imagePart && p.imagePart.data);
+  if (hasImage && String(p.imagePart.data).length > MAX_IMAGE_B64_CHARS) {
+    return jsonOut_({ status: 'error', message: 'Ukuran gambar terlalu besar.' });
+  }
+
+  // Batas pemakaian per pengguna agar kuota OpenRouter tidak terkuras
+  var aiKey = 'ai_' + userId;
+  if (tooManyAttempts_(aiKey, AI_LIMIT_PER_HOUR)) {
+    return jsonOut_({ status: 'error', message: 'Batas pemakaian AI per jam tercapai. Coba lagi nanti.' });
+  }
+  addAttempt_(aiKey, 3600);
+
   // Foto struk -> Ling (vision). Teks -> Nemotron; bila gagal (limit gratis/error), Ling mengambil alih.
   var models = hasImage
     ? [OPENROUTER_VISION_MODEL]
     : [OPENROUTER_TEXT_MODEL, OPENROUTER_VISION_MODEL];
 
+  var mime = String((p.imagePart && p.imagePart.mimeType) || 'image/jpeg');
+  if (!/^image\\/(jpeg|png|webp|gif)$/.test(mime)) mime = 'image/jpeg';
+
   var content = hasImage
     ? [
-        { type: 'text', text: p.prompt || '' },
+        { type: 'text', text: promptText },
         {
           type: 'image_url',
-          image_url: {
-            url: 'data:' + (p.imagePart.mimeType || 'image/jpeg') + ';base64,' + p.imagePart.data
-          }
+          image_url: { url: 'data:' + mime + ';base64,' + String(p.imagePart.data) }
         }
       ]
-    : (p.prompt || '');
+    : promptText;
 
   var lastErr = 'Layanan AI tidak merespons.';
   for (var m = 0; m < models.length; m++) {
@@ -4575,24 +4986,24 @@ function handleAskAi_(ss, p) {
   return jsonOut_({ status: 'error', message: lastErr });
 }
 
+// Membuat sheet yang belum ada dan menyetel format TEKS pada kolom sensitif.
+// Hasil pengecekan di-cache 6 jam agar tidak membebani setiap permintaan.
 function ensureSheets_(ss) {
-  var schemas = {
-    Users: ['userId', 'nama', 'email', 'passwordHash', 'sessionToken', 'createdAt', 'apiKey'],
-    OTP: ['email', 'code', 'expiresAt'],
-    Accounts: ['accountId', 'userId', 'name', 'type', 'initialBalance', 'color', 'updatedAt'],
-    Transactions: ['txId', 'userId', 'tanggal', 'tipe', 'kategori', 'nominal', 'catatan', 'accountId', 'toAccountId', 'savingMode', 'assetTicker', 'assetUnits', 'isOpeningAsset', 'updatedAt'],
-    Wishlists: ['wishId', 'userId', 'nama', 'icon', 'target', 'saved', 'priority', 'updatedAt'],
-    Budgets: ['budgetKey', 'userId', 'kategori', 'limit', 'updatedAt'],
-    Recurring: ['recId', 'userId', 'nama', 'tipe', 'accountId', 'kategori', 'nominal', 'dayOfMonth', 'lastRunMonth', 'updatedAt']
-  };
-  Object.keys(schemas).forEach(function(name) {
+  var cache = CacheService.getScriptCache();
+  if (cache.get('sheets_ok_v3')) return;
+  Object.keys(SCHEMAS).forEach(function(name) {
     var sh = ss.getSheetByName(name);
     if (!sh) {
       sh = ss.insertSheet(name);
-      sh.appendRow(schemas[name]);
+      sh.appendRow(SCHEMAS[name]);
       sh.setFrozenRows(1);
     }
+    (TEXT_COLUMNS[name] || []).forEach(function(colName) {
+      var idx = SCHEMAS[name].indexOf(colName);
+      if (idx >= 0) sh.getRange(1, idx + 1, sh.getMaxRows(), 1).setNumberFormat('@');
+    });
   });
+  cache.put('sheets_ok_v3', '1', 21600);
 }
 
 function handleSendOtp_(ss, p) {
@@ -4603,6 +5014,10 @@ function handleSendOtp_(ss, p) {
 
   if (MailApp.getRemainingDailyQuota() < 1) {
     return jsonOut_({ status: 'error', message: 'Kuota pengiriman email harian Google Apps Script telah habis.' });
+  }
+  // Batas global per jam (mencegah orang menghabiskan kuota email Anda)
+  if (tooManyAttempts_('otp_all_h', OTP_LIMIT_PER_HOUR)) {
+    return jsonOut_({ status: 'error', message: 'Terlalu banyak permintaan OTP. Coba lagi sekitar 1 jam lagi.' });
   }
 
   var usersSh = ss.getSheetByName('Users');
@@ -4626,6 +5041,8 @@ function handleSendOtp_(ss, p) {
     return jsonOut_({ status: 'error', message: 'Tunggu 60 detik sebelum meminta OTP baru.' });
   }
   CacheService.getScriptCache().put(cdKey, '1', 60);
+  addAttempt_('otp_all_h', 3600);
+
   // OTP dari UUID acak (lebih sulit ditebak daripada Math.random)
   var code = String(parseInt(Utilities.getUuid().replace(/-/g, '').substring(0, 8), 16) % 900000 + 100000);
   var expiresAt = Date.now() + 5 * 60 * 1000;
@@ -4647,7 +5064,7 @@ function handleSendOtp_(ss, p) {
   MailApp.sendEmail({
     to: email,
     subject: 'Kode Verifikasi OTP JagoTrack: ' + code,
-    body: 'Kode OTP JagoTrack Anda adalah: ' + code + ' (Berlaku 5 menit).',
+    body: 'Kode OTP JagoTrack Anda adalah: ' + code + ' (Berlaku 5 menit). Jangan bagikan kode ini kepada siapa pun.',
     name: 'JagoTrack Security'
   });
 
@@ -4690,13 +5107,42 @@ function consumeOtp_(ss, email, code) {
   return true;
 }
 
+// ---------- Kata sandi: klien mengirim SHA-256, server menyimpan ulang dengan salt acak ----------
+function sha256Hex_(text) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8)
+    .map(function(b) { return ('0' + (b & 0xff).toString(16)).slice(-2); })
+    .join('');
+}
+
+function makeStoredHash_(clientHash) {
+  var salt = Utilities.getUuid().replace(/-/g, '');
+  return 'v2$' + salt + '$' + sha256Hex_(salt + ':' + clientHash);
+}
+
+function passwordMatches_(stored, clientHash) {
+  stored = String(stored || '').trim();
+  clientHash = String(clientHash || '').trim();
+  if (!clientHash) return false;
+  if (stored.indexOf('v2$') === 0) {
+    var parts = stored.split('$');
+    return parts.length === 3 && parts[2] === sha256Hex_(parts[1] + ':' + clientHash);
+  }
+  return stored === clientHash; // format lama (akan di-upgrade saat login berhasil)
+}
+
+function isValidClientHash_(h) {
+  return /^[a-f0-9]{64}$/.test(String(h || ''));
+}
+
 function handleRegister_(ss, p) {
   p = p || {};
   var u = p.user || p;
   var sh = ss.getSheetByName('Users');
   var rows = sh.getDataRange().getValues();
   var email = String(u.email || '').toLowerCase().trim();
-  if (!email) return jsonOut_({ status: 'error', message: 'Email wajib diisi.' });
+  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return jsonOut_({ status: 'error', message: 'Email wajib diisi dengan format yang valid.' });
+  }
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][2]).toLowerCase().trim() === email) {
       return jsonOut_({ status: 'error', message: 'Email sudah terdaftar.' });
@@ -4708,15 +5154,28 @@ function handleRegister_(ss, p) {
     addAttempt_(regKey, 600);
     return jsonOut_({ status: 'error', message: 'Kode OTP salah atau sudah kedaluwarsa.' });
   }
-  var userId = String(u.userId || ('USR-' + Date.now()));
+  var clientHash = String(u.passwordHash || '').trim();
+  if (!isValidClientHash_(clientHash)) {
+    return jsonOut_({ status: 'error', message: 'Kata sandi tidak valid. Gunakan browser terbaru lewat HTTPS.' });
+  }
+
+  // userId SELALU dibuat server (jangan percaya kiriman klien: bisa dipakai membajak data akun lain)
+  var userId = '';
+  for (var attempt = 0; attempt < 5 && !userId; attempt++) {
+    var candidate = 'USR-' + Utilities.getUuid().replace(/-/g, '').substring(0, 20).toUpperCase();
+    var taken = false;
+    for (var j = 1; j < rows.length; j++) {
+      if (String(rows[j][0]) === candidate) { taken = true; break; }
+    }
+    if (!taken) userId = candidate;
+  }
+  if (!userId) return jsonOut_({ status: 'error', message: 'Gagal membuat akun, coba lagi.' });
+
   var token = Utilities.getUuid();
-  var nama = String(u.nama || '').trim() || email.split('@')[0];
-  var passwordHash = String(u.passwordHash || '');
-  if (!passwordHash) return jsonOut_({ status: 'error', message: 'Kata sandi wajib diisi.' });
-  var apiKey = String(u.apiKey || '');
-  sh.appendRow([userId, nama, email, passwordHash, token, new Date().toISOString(), apiKey]);
+  var nama = String(u.nama || '').trim().substring(0, 80) || email.split('@')[0];
+  sh.appendRow([userId, safeCell_(nama), email, makeStoredHash_(clientHash), token, new Date().toISOString(), '']);
   deleteOtpRow_(ss, email);
-  return jsonOut_({ status: 'ok', user: { userId: userId, nama: nama, email: email, sessionToken: token, apiKey: apiKey } });
+  return jsonOut_({ status: 'ok', user: { userId: userId, nama: nama, email: email, sessionToken: token, apiKey: '' } });
 }
 
 function handleLogin_(ss, p) {
@@ -4731,17 +5190,16 @@ function handleLogin_(ss, p) {
     return jsonOut_({ status: 'error', message: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' });
   }
   for (var i = 1; i < rows.length; i++) {
-    if (String(rows[i][2]).toLowerCase().trim() === email && String(rows[i][3]).trim() === passHash) {
+    if (String(rows[i][2]).toLowerCase().trim() === email && passwordMatches_(rows[i][3], passHash)) {
+      // Upgrade otomatis dari hash lama (tanpa salt server) ke format baru
+      if (String(rows[i][3]).indexOf('v2$') !== 0 && isValidClientHash_(passHash)) {
+        sh.getRange(i + 1, 4).setValue(makeStoredHash_(passHash));
+      }
+      CacheService.getScriptCache().remove(loginKey);
       var token = issueToken_(sh, i + 1, rows[i][4]);
       return jsonOut_({
         status: 'ok',
-        user: {
-          userId: rows[i][0],
-          nama: rows[i][1],
-          email: rows[i][2],
-          sessionToken: token,
-          apiKey: rows[i][6] || ''
-        }
+        user: { userId: rows[i][0], nama: rows[i][1], email: rows[i][2], sessionToken: token, apiKey: '' }
       });
     }
   }
@@ -4761,25 +5219,21 @@ function handleLoginWithOtp_(ss, p) {
       var token = issueToken_(sh, i + 1, rows[i][4]);
       return jsonOut_({
         status: 'ok',
-        user: {
-          userId: rows[i][0],
-          nama: rows[i][1],
-          email: rows[i][2],
-          sessionToken: token,
-          apiKey: rows[i][6] || ''
-        }
+        user: { userId: rows[i][0], nama: rows[i][1], email: rows[i][2], sessionToken: token, apiKey: '' }
       });
     }
   }
   return jsonOut_({ status: 'error', message: 'Akun tidak ditemukan.' });
 }
 
+// API Key pribadi TIDAK lagi disimpan di Sheet (rawan terbaca). Kunci hanya disimpan di perangkat.
+// Aksi ini dipertahankan agar klien lama tidak error, sekaligus menghapus kunci lama yang pernah tersimpan.
 function handleSyncUserKey_(ss, p) {
   var sh = ss.getSheetByName('Users');
   var rows = sh.getDataRange().getValues();
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][0]) === String(p.userId) && tokenMatches_(rows[i][4], p.sessionToken)) {
-      sh.getRange(i + 1, 7).setValue(p.apiKey || '');
+      if (rows[i][6]) sh.getRange(i + 1, 7).setValue('');
       return jsonOut_({ status: 'ok' });
     }
   }
@@ -4791,7 +5245,8 @@ function handleUpdateProfile_(ss, p) {
   var rows = sh.getDataRange().getValues();
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][0]) === String(p.userId) && tokenMatches_(rows[i][4], p.sessionToken)) {
-      sh.getRange(i + 1, 2).setValue(p.nama || rows[i][1]);
+      var nama = String(p.nama || '').trim().substring(0, 80) || rows[i][1];
+      sh.getRange(i + 1, 2).setValue(safeCell_(nama));
       return jsonOut_({ status: 'ok' });
     }
   }
@@ -4803,26 +5258,36 @@ function handleChangePassword_(ss, p) {
   var rows = sh.getDataRange().getValues();
   for (var i = 1; i < rows.length; i++) {
     if (String(rows[i][0]) === String(p.userId) && tokenMatches_(rows[i][4], p.sessionToken)) {
-      if (String(rows[i][3]) !== String(p.oldPasswordHash)) {
+      var chgKey = 'chg_' + String(p.userId);
+      if (tooManyAttempts_(chgKey, 5)) {
+        return jsonOut_({ status: 'error', message: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' });
+      }
+      if (!passwordMatches_(rows[i][3], p.oldPasswordHash)) {
+        addAttempt_(chgKey, 900);
         return jsonOut_({ status: 'error', message: 'Kata sandi lama salah.' });
       }
-      sh.getRange(i + 1, 4).setValue(p.newPasswordHash);
+      if (!isValidClientHash_(p.newPasswordHash)) {
+        return jsonOut_({ status: 'error', message: 'Kata sandi baru tidak valid.' });
+      }
+      sh.getRange(i + 1, 4).setValue(makeStoredHash_(String(p.newPasswordHash)));
+      // Keluarkan semua perangkat lain: hanya sesi yang sedang dipakai yang dipertahankan
+      sh.getRange(i + 1, 5).setValue(String(p.sessionToken).trim());
       return jsonOut_({ status: 'ok' });
     }
   }
   return jsonOut_({ status: 'error', message: 'Sesi tidak valid.' });
 }
 
-function handleUpgradeHash_(ss, p) {
-  var sh = ss.getSheetByName('Users');
-  var rows = sh.getDataRange().getValues();
-  for (var i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]) === String(p.userId) && tokenMatches_(rows[i][4], p.sessionToken)) {
-      sh.getRange(i + 1, 4).setValue(p.passwordHash);
-      return jsonOut_({ status: 'ok' });
-    }
-  }
-  return jsonOut_({ status: 'error' });
+// ---------- Sinkronisasi 2 arah ----------
+function loadTombstones_(delSh, userId) {
+  var map = {};
+  var last = delSh.getLastRow();
+  if (last < 2) return map;
+  var vals = delSh.getRange(2, 1, last - 1, 4).getValues();
+  vals.forEach(function(r) {
+    if (String(r[0]) === userId) map[String(r[1]) + ':' + String(r[2])] = Number(r[3]) || 1;
+  });
+  return map;
 }
 
 function handleSyncTwoWay_(ss, p) {
@@ -4830,48 +5295,102 @@ function handleSyncTwoWay_(ss, p) {
   if (!verifyToken_(ss, userId, p.sessionToken)) {
     return jsonOut_({ status: 'error', message: 'Sesi tidak valid.' });
   }
-  var deletedMap = {};
-  (p.deleted || []).forEach(function(d) { deletedMap[d.type + ':' + d.id] = true; });
+  var tz = ss.getSpreadsheetTimeZone();
 
-  var accs = mergeEntity_(ss.getSheetByName('Accounts'), userId, p.accounts || [], 'accountId', deletedMap, 'account', ['accountId','userId','name','type','initialBalance','color','updatedAt']);
-  var txs = mergeEntity_(ss.getSheetByName('Transactions'), userId, p.transactions || [], 'txId', deletedMap, 'transaction', ['txId','userId','tanggal','tipe','kategori','nominal','catatan','accountId','toAccountId','savingMode','assetTicker','assetUnits','isOpeningAsset','updatedAt']);
-  var wishes = mergeEntity_(ss.getSheetByName('Wishlists'), userId, p.wishlists || [], 'wishId', deletedMap, 'wishlist', ['wishId','userId','nama','icon','target','saved','priority','updatedAt']);
-  var budgets = mergeEntity_(ss.getSheetByName('Budgets'), userId, p.budgets || [], 'budgetKey', deletedMap, 'budget', ['budgetKey','userId','kategori','limit','updatedAt']);
-  var recs = mergeEntity_(ss.getSheetByName('Recurring'), userId, p.recurring || [], 'recId', deletedMap, 'recurring', ['recId','userId','nama','tipe','accountId','kategori','nominal','dayOfMonth','lastRunMonth','updatedAt']);
+  // Catatan penghapusan disimpan permanen di sheet "Deleted" supaya data yang sudah dihapus
+  // di satu HP tidak "hidup kembali" saat HP lain (yang belum sinkron) mengirim data lamanya.
+  var delSh = ss.getSheetByName('Deleted');
+  var deletedMap = loadTombstones_(delSh, userId);
+  var newTombstones = [];
+  (p.deleted || []).forEach(function(d) {
+    if (!d || !VALID_DELETE_TYPES[String(d.type)] || !d.id) return;
+    var k = String(d.type) + ':' + String(d.id);
+    if (!deletedMap[k]) {
+      var nowTs = Date.now();
+      deletedMap[k] = nowTs;
+      newTombstones.push([userId, String(d.type), safeCell_(String(d.id)), nowTs]);
+    }
+  });
+  if (newTombstones.length) {
+    delSh.getRange(delSh.getLastRow() + 1, 1, newTombstones.length, 4).setValues(newTombstones);
+  }
+
+  var accs = mergeEntity_(ss.getSheetByName('Accounts'), userId, p.accounts || [], 'accountId', deletedMap, 'account', SCHEMAS.Accounts, tz);
+  var txs = mergeEntity_(ss.getSheetByName('Transactions'), userId, p.transactions || [], 'txId', deletedMap, 'transaction', SCHEMAS.Transactions, tz);
+  var wishes = mergeEntity_(ss.getSheetByName('Wishlists'), userId, p.wishlists || [], 'wishId', deletedMap, 'wishlist', SCHEMAS.Wishlists, tz);
+  var budgets = mergeEntity_(ss.getSheetByName('Budgets'), userId, p.budgets || [], 'budgetKey', deletedMap, 'budget', SCHEMAS.Budgets, tz);
+  var recs = mergeEntity_(ss.getSheetByName('Recurring'), userId, p.recurring || [], 'recId', deletedMap, 'recurring', SCHEMAS.Recurring, tz);
 
   return jsonOut_({ status: 'ok', data: { accounts: accs, transactions: txs, wishlists: wishes, budgets: budgets, recurring: recs } });
 }
 
-function mergeEntity_(sh, userId, clientItems, idKey, deletedMap, delType, cols) {
-  var values = sh.getDataRange().getValues();
+// Nilai sel dari Sheet -> nilai bersih. Tanggal yang terlanjur diubah Sheets jadi objek Date
+// dikembalikan ke teks (yyyy-MM-dd / yyyy-MM) sesuai zona waktu spreadsheet.
+function normalizeCell_(v, colName, tz) {
+  if (v instanceof Date) {
+    return Utilities.formatDate(v, tz, colName === 'lastRunMonth' ? 'yyyy-MM' : 'yyyy-MM-dd');
+  }
+  return v;
+}
+
+// Apakah item ini sudah dihapus? Khusus anggaran, item yang dibuat ulang SETELAH penghapusan boleh hidup lagi
+// (nama kategori yang sama bisa dipakai lagi). Jenis lain: penghapusan bersifat permanen.
+function isDeleted_(deletedMap, delType, idVal, updatedAt) {
+  var t = deletedMap[delType + ':' + idVal];
+  if (!t) return false;
+  if (delType === 'budget') return !(Number(updatedAt || 0) > Number(t));
+  return true;
+}
+
+function mergeEntity_(sh, userId, clientItems, idKey, deletedMap, delType, cols, tz) {
+  var lastRow = sh.getLastRow();
+  var width = Math.max(cols.length, sh.getLastColumn());
+  var values = lastRow > 0 ? sh.getRange(1, 1, lastRow, width).getValues() : [];
   var otherRows = [];
   var map = {};
   for (var i = 1; i < values.length; i++) {
-    var row = values[i];
+    var row = values[i].slice(0, cols.length);
+    while (row.length < cols.length) row.push('');
+    if (row[0] === '' && row[1] === '') continue; // baris kosong
     if (String(row[1]) !== userId) {
       otherRows.push(row);
     } else {
       var obj = {};
-      cols.forEach(function(c, idx) { obj[c] = row[idx]; });
+      cols.forEach(function(c, idx) { obj[c] = normalizeCell_(row[idx], c, tz); });
       var idVal = String(obj[idKey]);
-      if (!deletedMap[delType + ':' + idVal]) map[idVal] = obj;
+      if (!isDeleted_(deletedMap, delType, idVal, obj.updatedAt)) map[idVal] = obj;
     }
   }
-  clientItems.forEach(function(item) {
+  (clientItems || []).forEach(function(item) {
+    if (!item || typeof item !== 'object') return;
+    var idVal = String(item[idKey] || '');
+    if (!/^[A-Za-z0-9_.-]{1,120}$/.test(idVal)) return; // ID tidak aman/kosong -> abaikan
     item.userId = userId;
-    var idVal = String(item[idKey]);
-    if (deletedMap[delType + ':' + idVal]) return;
+    if (isDeleted_(deletedMap, delType, idVal, item.updatedAt)) return;
     var existing = map[idVal];
     if (!existing || Number(item.updatedAt || 0) >= Number(existing.updatedAt || 0)) {
       map[idVal] = item;
     }
   });
   var merged = Object.keys(map).map(function(k) { return map[k]; });
-  var outRows = [cols].concat(otherRows).concat(merged.map(function(obj) {
-    return cols.map(function(c) { return safeCell_(obj[c] !== undefined ? obj[c] : ''); });
+  var body = otherRows.concat(merged.map(function(obj) {
+    return cols.map(function(c) { return safeCell_(obj[c] !== undefined && obj[c] !== null ? obj[c] : ''); });
   }));
-  sh.clearContents();
-  sh.getRange(1, 1, outRows.length, cols.length).setValues(outRows);
+  var total = body.length + 1; // + header
+
+  // Format teks SEBELUM menulis agar "2026-12-01" tidak diubah menjadi tanggal oleh Sheets
+  var textCols = TEXT_COLUMNS[sh.getName()] || [];
+  textCols.forEach(function(colName) {
+    var idx = cols.indexOf(colName);
+    if (idx >= 0) sh.getRange(2, idx + 1, Math.max(total - 1, 1), 1).setNumberFormat('@');
+  });
+
+  // Tulis dulu, baru bersihkan sisa baris lama. (Dulu: hapus semua dulu lalu tulis -> bila gagal di tengah,
+  // seluruh data semua pengguna hilang.)
+  sh.getRange(1, 1, total, cols.length).setValues([cols].concat(body));
+  if (lastRow > total) {
+    sh.getRange(total + 1, 1, lastRow - total, sh.getMaxColumns()).clearContent();
+  }
   return merged;
 }
 
@@ -4920,7 +5439,7 @@ function verifyToken_(ss, userId, token) {
   return false;
 }
 
-// Pembatas percobaan (anti tebak OTP / kata sandi)
+// Pembatas percobaan (anti tebak OTP / kata sandi, anti penyalahgunaan AI)
 function tooManyAttempts_(key, max) {
   var n = Number(CacheService.getScriptCache().get(key) || 0);
   return n >= max;
@@ -4931,9 +5450,13 @@ function addAttempt_(key, seconds) {
   cache.put(key, String(n), seconds);
 }
 
-// Cegah formula injection: teks diawali = + - @ diperlakukan sebagai teks biasa oleh Sheets
+// Cegah formula injection: teks diawali = + - @ diperlakukan sebagai teks biasa oleh Sheets.
+// Teks yang terlalu panjang dipotong agar satu sel tidak membengkak.
 function safeCell_(v) {
-  if (typeof v === 'string' && /^[=+\\-@]/.test(v) && isNaN(Number(v))) return "'" + v;
+  if (typeof v === 'string') {
+    if (v.length > 2000) v = v.substring(0, 2000);
+    if (/^[=+\\-@]/.test(v) && isNaN(Number(v))) return "'" + v;
+  }
   return v;
 }
 
@@ -4946,7 +5469,7 @@ function jsonOut_(obj) {
       ta.select();
       document.execCommand('copy');
       ta.remove();
-      showToast('Template Kode.gs v2 (Server Login + OTP Email + AI) disalin!', 'success');
+      showToast('Template Kode.gs v3 (Server Login + OTP Email + AI) disalin!', 'success');
     }
 
     // -------------------- APPLICATION INITIALIZATION & PWA SERVICE WORKER --------------------
